@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2f5d3a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SCS Rules">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>SCS Rules Assistant</title>
+/*CSS*/
+<style>
+.optbox{position:relative}.optbox summary{cursor:pointer;list-style:none;font:inherit;font-size:.8rem;padding:4px 10px;border:1px solid var(--line);border-radius:7px;background:var(--well);color:var(--ink)}
+.optbox[open] summary{border-color:var(--accent)}
+.optpanel{position:absolute;right:0;top:calc(100% + 4px);z-index:50;width:min(380px,92vw);max-height:60vh;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:8px 10px;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+.optpanel label{display:flex;gap:8px;align-items:flex-start;padding:4px 0;font-size:.85rem}
+.sref{cursor:pointer;color:var(--accent);text-decoration:underline}
+.ref{cursor:pointer;color:var(--accent);font-weight:600}
+.body{white-space:pre-wrap;font-size:.9rem;line-height:1.5}
+.cardlist a{display:flex;gap:8px;padding:5px 6px;border-radius:6px;cursor:pointer;color:var(--ink)}.cardlist a:hover{background:var(--well)}
+.cardlist .n{color:var(--accent);font-weight:700;min-width:5.5em;font-variant-numeric:tabular-nums}
+input[type=text],input[type=number],input[type=search],select,textarea{font:inherit;font-size:.9rem;padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--ink)}
+.tabbtn{font:inherit;font-size:.85rem;padding:8px 13px;border:0;border-bottom:3px solid transparent;background:none;color:var(--muted);cursor:pointer;white-space:nowrap}
+.tabbtn[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent);font-weight:700}
+.ph{display:flex;gap:8px;align-items:center;padding:6px 8px;border-radius:7px;border:1px solid var(--line);margin:4px 0;background:var(--surface)}
+.ph.cur{border-color:var(--accent);background:var(--well);font-weight:700}
+.big{font-size:1.3rem;font-weight:700}
+.res{font-size:1.1rem;font-weight:700;padding:8px 12px;border-radius:8px;background:var(--hit);color:var(--hit-ink);display:inline-block}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>SCS Rules Assistant<small id="srcnote"></small></h1>
+    <label class="modpick">Game <select id="modSel" aria-label="Game"></select></label>
+    <label class="modpick">Scenario <select id="hdrScen" aria-label="Scenario"></select></label>
+    <details class="optbox" id="optBox"><summary id="optSum">Optional rules</summary><div class="optpanel" id="optList"></div></details>
+    <span class="spacer"></span>
+    <span class="dice"><span class="die" id="d1">–</span><span class="die c" id="d2">–</span><span class="dsum" id="dsum"></span>
+    <button class="btn sm" id="roll1" type="button">Roll d6</button><button class="btn sm" id="roll2" type="button">2 × d6</button></span>
+    <span class="ver" id="appVer"></span>
+  </div>
+  <nav role="tablist" id="tabs">
+    <button class="tabbtn" role="tab" data-t="inplay">Rules in play</button>
+    <button class="tabbtn" role="tab" data-t="pregame">Pre-game</button>
+    <button class="tabbtn" role="tab" data-t="sop">Turn phases</button>
+    <button class="tabbtn" role="tab" data-t="tables">Tables</button>
+    <button class="tabbtn" role="tab" data-t="ask">Ask</button>
+    <button class="tabbtn" role="tab" data-t="rules">Rules library</button>
+  </nav>
+</header>
+<main style="padding:14px;max-width:980px;margin:0 auto">
+<section class="panel" id="p-inplay" hidden><div id="ipBody"></div></section>
+<section class="panel" id="p-pregame" hidden><div class="card"><h2>Pre-game checklist</h2><p class="small muted">Series set-up rules <span class="ref" data-r="S 2.0">2.0</span> and your game's scenario. Ticks are saved on this device.</p><div id="pgList"></div><button class="btn sm" id="pgReset" type="button">Clear ticks</button></div></section>
+<section class="panel" id="p-sop" hidden>
+  <div class="card"><div class="row" style="justify-content:space-between"><div><div class="muted small">Game-turn</div><div class="big" id="sTurn"></div></div><div><div class="muted small">Player turn</div><div class="big" id="sSide"></div></div><div><div class="muted small">Phase</div><div class="big" id="sPhase"></div></div></div>
+  <div class="row" style="margin-top:10px"><button class="btn" id="bPrev" type="button">&larr; Back</button><button class="btn primary" id="bNext" type="button">Next &rarr;</button><button class="btn sm" id="bReset" type="button">Reset to Turn 1</button></div>
+  <div class="row small" style="margin-top:8px"><label>First player <input type="text" id="nameA" size="10" value="Axis"></label><label>Second player <input type="text" id="nameB" size="10" value="Allied"></label></div></div>
+  <div class="card" id="phaseCard"></div>
+  <div class="card"><h2>Sequence</h2><div id="phList"></div></div>
+  <div class="card"><h2>This game's own sequence of play</h2><div id="gameSop" class="small"></div></div>
+</section>
+<section class="panel" id="p-tables" hidden>
+  <div class="card"><h2>Combat odds</h2><p class="small muted">Odds are attack strength to defence strength, rounded in the defender's favour, then shifted by terrain and other column shifts <span class="ref" data-r="S 7.0">7.0</span>. Read the result on your game's own CRT.</p>
+    <div class="row"><label>Attack strength <input type="number" id="cA" min="0" value="12" style="width:5em"></label><label>Defence strength <input type="number" id="cD" min="1" value="4" style="width:5em"></label>
+    <label>Column shifts <input type="number" id="cS" value="0" style="width:5em"></label><button class="btn primary" id="cGo" type="button">Work out odds</button></div><div id="cOut" style="margin-top:10px"></div></div>
+  <div class="card"><h2>Dice</h2><p class="small muted">SCS combat uses one d6 on the Combat Results Table; supply, air and weather rolls use their own tables in the game rules.</p><div class="row"><button class="btn" id="tD6" type="button">Roll d6</button><button class="btn" id="tD66" type="button">Roll 2d6</button><span class="res" id="tRes">–</span></div></div>
+  <div class="card"><h2>Charts text in this game</h2><p class="small muted">Tables and player-aid text extracted from the PDFs. The PDFs are the authority.</p><div id="tblDocs" class="cardlist"></div></div>
+</section>
+<section class="panel" id="p-ask" hidden>
+  <div class="card"><p class="small muted" id="askInfo"></p><div class="thread" id="askThread"></div>
+  <form id="askF"><textarea id="askQ" style="width:100%;min-height:70px" placeholder="Ask a rules question…" aria-label="Your question"></textarea>
+  <div class="row" style="margin-top:8px"><button class="btn primary" id="askB">Ask</button><button type="button" class="btn sm" id="askClr">New conversation</button></div></form>
+  <div class="row" id="askEx" style="margin-top:10px"></div><p class="small muted" id="askNote">Connecting to Claude…</p>
+  <details id="apiBox" hidden style="margin-top:8px"><summary class="small" style="cursor:pointer">Claude API key (needed outside the Claude app)</summary>
+  <div class="row" style="margin-top:8px"><label class="f" style="flex:1 1 260px">Anthropic API key<input type="password" id="apiKey" autocomplete="off" placeholder="sk-ant-…"></label><label class="f">Model<select id="apiModel"><option value="claude-sonnet-5-5">Sonnet 5.5 (fast, cheap)</option><option value="claude-opus-5-5">Opus 5.5 (smartest)</option></select></label><button type="button" class="btn sm" id="apiSave">Save</button></div>
+  <p class="small muted" id="apiMsg">Kept only in this browser, and sent only to api.anthropic.com. Each question bills your Anthropic account a few cents.</p></details></div>
+</section>
+<section class="panel" id="p-rules" hidden>
+  <div class="card"><div class="row"><input type="search" id="q" placeholder="Search rules, or a number like 7.4, BAS 5.3, errata" style="flex:1 1 280px"><label class="chk"><input type="checkbox" id="qAll"> include rules not in play</label></div><div id="qRes" style="margin-top:8px"></div></div>
+  <div id="browse"></div>
+</section>
+</main>
+<footer style="padding:14px;color:var(--muted);font-size:.78rem;max-width:980px;margin:0 auto">Rules text extracted from your MMP/The Gamers SCS PDFs (Series Rules v18, twenty game rulebooks, scenario cards, player aids and errata). Extraction is automatic and layout can be imperfect: the PDFs are the authority.</footer>
+<div class="drawer" id="drawer" hidden><div class="dh"><b id="dT"></b><button class="btn sm" id="dX" type="button">Close</button></div><div class="db" id="dB"></div></div>
+<script id="scs-data" type="application/json">/*DATA*/</script>
+<script>
+(function(){
+"use strict";
+var D = JSON.parse(document.getElementById("scs-data").textContent);
+var $ = function(s, r){ return (r || document).querySelector(s); }, $$ = function(s, r){ return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+function ld(k, d){ try{ var v = localStorage.getItem("scsra:" + k); return v == null ? d : JSON.parse(v); }catch(e){ return d; } }
+function sv(k, v){ try{ localStorage.setItem("scsra:" + k, JSON.stringify(v)); }catch(e){} }
+var C = D.chunks, MOD = {}; D.mods.forEach(function(m){ MOD[m.id] = m; });
+var LAYER = { core: "Series", mod: "Game rule", mopt: "Game optional", scen: "Scenario", errata: "Errata", notes: "Notes", chart: "Chart text" };
+var RANK = { scen: 5, errata: 4, mod: 3, mopt: 3, core: 1, notes: 0, chart: 0 };
+var ID = {}; C.forEach(function(c){ c.body = c.body || ""; ID[c.id] = c; });
+var IP = ld("inplay", { mod: D.mods[0].id, scen: "", opts: {}, errata: true, notes: true });
+if(!MOD[IP.mod]) IP.mod = D.mods[0].id;
+function save(){ sv("inplay", IP); }
+function inPlay(c){
+  if(c.layer === "core") return true;
+  if(!c.mod) return c.layer === "notes" ? IP.notes : true;
+  if(c.mod.indexOf(IP.mod) < 0) return false;
+  if(c.layer === "mopt") return !!IP.opts[c.id];
+  if(c.layer === "errata") return IP.errata;
+  if(c.layer === "scen") return !IP.scen || c.sec === IP.scen;
+  if(c.layer === "notes") return IP.notes;
+  return true;
+}
+function whyNot(c){
+  if(c.layer === "mopt") return "optional rule switched off";
+  if(c.mod && c.mod.indexOf(IP.mod) < 0) return "belongs to " + MOD[c.mod[0]].name;
+  if(c.layer === "scen") return "a different scenario";
+  if(c.layer === "errata") return "errata switched off";
+  return "not in play";
+}
+function tag(c){ return '<span class="lt ' + c.layer + '">' + (LAYER[c.layer] || c.layer) + (c.mod ? " · " + c.mod[0] : "") + "</span>"; }
+function modScens(id){ return MOD[id].scenarios || []; }
+function fillHeader(){
+  $("#modSel").innerHTML = D.mods.map(function(m){ return '<option value="' + m.id + '"' + (m.id === IP.mod ? " selected" : "") + ">" + esc(m.name) + " (" + m.year + ")</option>"; }).join("");
+  $("#hdrScen").innerHTML = '<option value="">All / not picked</option>' + modScens(IP.mod).map(function(s){ return '<option value="' + esc(s.sec) + '"' + (s.sec === IP.scen ? " selected" : "") + ">" + esc(s.title) + "</option>"; }).join("");
+  var os = D.opts.filter(function(o){ return o.mod === IP.mod; });
+  $("#optList").innerHTML = os.length ? os.map(function(o){ return '<label><input type="checkbox" data-o="' + esc(o.id) + '"' + (IP.opts[o.id] ? " checked" : "") + "> <span>" + esc(o.ref.replace(/^\w+ /, "") + " " + o.label) + "</span></label>"; }).join("") : '<span class="small muted">This game has no optional rules listed.</span>';
+  var on = os.filter(function(o){ return IP.opts[o.id]; }).length; $("#optSum").textContent = "Optional rules" + (os.length ? " (" + on + "/" + os.length + ")" : "");
+  var sc = IP.scen ? (modScens(IP.mod).filter(function(s){ return s.sec === IP.scen; })[0] || {}).title : "";
+  $("#srcnote").textContent = "Playing: " + MOD[IP.mod].name + (sc ? ", " + sc : "");
+  $("#appVer").textContent = "v" + D.version;
+}
+$("#modSel").onchange = function(){ IP.mod = this.value; IP.scen = ""; IP.opts = {}; save(); renderAll(); };
+$("#hdrScen").onchange = function(){ IP.scen = this.value; save(); renderAll(); };
+$("#optList").addEventListener("change", function(e){ var o = e.target.getAttribute("data-o"); if(o){ IP.opts[o] = e.target.checked; save(); renderAll(); } });
+/* drawer */
+function openRule(id, back){
+  var c = ID[id]; if(!c) return;
+  $("#dT").textContent = c.ref + " · " + c.title;
+  $("#dB").innerHTML = '<p class="small">' + tag(c) + (inPlay(c) ? "" : ' <span class="pill">not in play: ' + whyNot(c) + "</span>") + ' <span class="muted">source: ' + esc(c.doc) + "</span></p><div class=\"body\">" + esc(c.body) + "</div>";
+  $("#drawer").hidden = false;
+}
+$("#dX").onclick = function(){ $("#drawer").hidden = true; };
+document.addEventListener("click", function(e){ var t = e.target.closest("[data-id]"); if(t && t.getAttribute("data-id")){ openRule(t.getAttribute("data-id")); } var g = e.target.closest("[data-go-tab]"); if(g) tab(g.getAttribute("data-go-tab")); });
+function link(c){ return '<a data-id="' + esc(c.id) + '"><span class="n">' + esc(c.ref.replace(/^\w+ /, "")) + "</span><span>" + esc(c.title) + (inPlay(c) ? "" : ' <span class="pill">off</span>') + "</span></a>"; }
+/* rules in play */
+function renderInPlay(){
+  var m = MOD[IP.mod], sc = IP.scen;
+  var scen = C.filter(function(c){ return c.layer === "scen" && c.mod[0] === IP.mod && (!sc || c.sec === sc); });
+  var er = C.filter(function(c){ return c.layer === "errata" && c.mod && c.mod[0] === IP.mod; });
+  var opt = C.filter(function(c){ return c.layer === "mopt" && c.mod[0] === IP.mod && IP.opts[c.id]; });
+  var rules = C.filter(function(c){ return c.layer === "mod" && c.mod[0] === IP.mod; });
+  var html = '<div class="card"><h2>' + esc(m.name) + (sc ? ": " + esc((modScens(IP.mod).filter(function(s){ return s.sec === sc; })[0] || {}).title || "") : "") + '</h2><p class="small muted">Precedence: your house rules, then the scenario, errata, the game\'s exclusive rules, optional rules you switched on, and last the SCS series rules (v18). ' + modScens(IP.mod).length + " scenarios loaded for this game.</p></div>";
+  html += '<div class="card"><h2>Scenario' + (sc ? "" : "s") + ' <span class="pill">' + scen.length + '</span></h2><div class="cardlist">' + (scen.length ? scen.map(link).join("") : '<span class="small muted">No scenarios were found in this game\'s rulebook. Check the PDF.</span>') + "</div></div>";
+  html += '<div class="card"><h2>Errata <span class="pill">' + er.length + '</span></h2><div class="cardlist">' + (er.length ? er.map(link).join("") : '<span class="small muted">No errata sheet loaded.</span>') + "</div></div>";
+  if(opt.length) html += '<div class="card"><h2>Optional rules switched on</h2><div class="cardlist">' + opt.map(link).join("") + "</div></div>";
+  html += '<div class="card"><h2>Game rules <span class="pill">' + rules.length + '</span></h2><div class="cardlist">' + rules.map(link).join("") + "</div></div>";
+  $("#ipBody").innerHTML = html;
+}
+/* pre-game */
+function renderPre(){
+  var sc = IP.scen ? (modScens(IP.mod).filter(function(s){ return s.sec === IP.scen; })[0] || {}).title : "";
+  var items = [["Pick the game and scenario (header). Agree which optional rules are on.", null],
+    [sc ? "Read the scenario: " + sc + " (set-up, first and last turn, maps in play, reinforcements, victory conditions)." : "Pick a scenario in the header, then read its set-up, first and last turn, maps and victory conditions.", IP.scen ? C.filter(function(c){ return c.layer === "scen" && c.mod[0] === IP.mod && c.sec === IP.scen; })[0] : null],
+    ["Set out the maps and counters; sort units by set-up listing.", null],
+    ["Place the Game Turn marker and any scenario markers.", null],
+    ["Set up (first-to-set-up player first) and note which hexes are Supply Sources.", null],
+    ["Check this game's errata (Rules in play tab).", null],
+    ["Check the exclusive rules for weather, supply, air strikes and special units.", null]];
+  var st = ld("pg:" + IP.mod + ":" + IP.scen, {});
+  $("#pgList").innerHTML = items.map(function(it, i){ return '<label class="chk" style="display:flex;gap:8px;margin:6px 0"><input type="checkbox" data-pg="' + i + '"' + (st[i] ? " checked" : "") + "> <span>" + esc(it[0]) + (it[1] ? ' <a class="sref" data-id="' + esc(it[1].id) + '">open</a>' : "") + "</span></label>"; }).join("");
+}
+$("#pgList").addEventListener("change", function(e){ var i = e.target.getAttribute("data-pg"); if(i == null) return; var k = "pg:" + IP.mod + ":" + IP.scen, st = ld(k, {}); st[i] = e.target.checked; sv(k, st); });
+$("#pgReset").onclick = function(){ sv("pg:" + IP.mod + ":" + IP.scen, {}); renderPre(); };
+/* turn phases: the SCS series sequence */
+var PH = [
+ { n: "Reinforcement Phase", t: "Bring in scheduled reinforcements and replacements; place them in entry hexes (series 5.0, 1.0).", r: "S 5.0" },
+ { n: "Movement Phase", t: "Move the moving player's units, pay movement points, respect Zones of Control (2.0, 3.0, 4.0).", r: "S 3.0" },
+ { n: "Combat Phase", t: "Declare and resolve attacks one at a time: odds, shifts, die roll, step losses, retreats, advance after combat (6.0 to 10.0).", r: "S 7.0" },
+ { n: "Exploitation Phase", t: "Exploit-capable units and non-engaged units move and may overrun (11.0).", r: "S 11.0" },
+ { n: "Supply and clean-up", t: "Check supply and hex control; remove markers per the game (12.0, 13.0).", r: "S 12.0" } ];
+var TS = ld("turn", { turn: 1, side: 0, ph: 0 });
+function renderSop(){
+  var nA = $("#nameA").value || "First player", nB = $("#nameB").value || "Second player";
+  $("#sTurn").textContent = TS.turn; $("#sSide").textContent = TS.side ? nB : nA; $("#sPhase").textContent = PH[TS.ph].n;
+  var p = PH[TS.ph], rc = ID["S:" + p.r.replace("S ", "")];
+  $("#phaseCard").innerHTML = "<h2>" + esc(p.n) + '</h2><p>' + esc(p.t) + "</p>" + (rc ? '<p><a class="sref" data-id="' + esc(rc.id) + '">Open series rule ' + esc(rc.ref) + "</a></p>" : "");
+  $("#phList").innerHTML = PH.map(function(x, i){ return '<div class="ph' + (i === TS.ph ? " cur" : "") + '">' + (i + 1) + ". " + esc(x.n) + "</div>"; }).join("");
+  var g = C.filter(function(c){ return c.layer === "mod" && c.mod[0] === IP.mod && /sequence|turn sequence|sequence of play/i.test(c.title); });
+  $("#gameSop").innerHTML = g.length ? '<div class="cardlist">' + g.map(link).join("") + "</div>" : '<span class="muted">No separate sequence of play was found for this game; use the series sequence above and check the game rules for changes.</span>';
+}
+function stepSop(d){ if(d > 0){ if(TS.ph < PH.length - 1) TS.ph++; else { TS.ph = 0; if(TS.side === 0) TS.side = 1; else { TS.side = 0; TS.turn++; } } } else { if(TS.ph > 0) TS.ph--; else { TS.ph = PH.length - 1; if(TS.side === 1) TS.side = 0; else if(TS.turn > 1){ TS.side = 1; TS.turn--; } } } sv("turn", TS); renderSop(); }
+$("#bNext").onclick = function(){ stepSop(1); }; $("#bPrev").onclick = function(){ stepSop(-1); };
+$("#bReset").onclick = function(){ TS = { turn: 1, side: 0, ph: 0 }; sv("turn", TS); renderSop(); };
+$("#nameA").oninput = $("#nameB").oninput = renderSop;
+/* tables */
+function oddsText(a, d, s){
+  var r = a / d, left = r >= 1, n = left ? Math.floor(r) : Math.ceil(d / a);
+  if(!isFinite(r) || a <= 0) return { col: "no attack", txt: "No attack strength." };
+  var idx = left ? n : -n; // positive: n:1, negative: 1:n
+  var steps = idx + s; // simple ladder: ... 1:3, 1:2, 1:1, 2:1, 3:1 ...
+  var lad = []; for(var i = 6; i >= 2; i--) lad.push("1:" + i); lad.push("1:1"); for(i = 2; i <= 10; i++) lad.push(i + ":1");
+  var base = left ? lad.indexOf(n + ":1") : lad.indexOf("1:" + n); if(base < 0) base = left ? lad.length - 1 : 0; if(n === 1) base = lad.indexOf("1:1");
+  var pos = Math.max(0, Math.min(lad.length - 1, base + s));
+  return { col: lad[pos], txt: "Raw ratio " + a + ":" + d + " = " + (left ? n + ":1" : "1:" + n) + " (rounded in the defender's favour); " + (s ? s + " column shift" + (Math.abs(s) === 1 ? "" : "s") + " " + (s > 0 ? "right" : "left") + " gives " : "column ") };
+}
+$("#cGo").onclick = function(){ var a = +$("#cA").value, d = +$("#cD").value, s = +$("#cS").value || 0; var o = oddsText(a, d, s); $("#cOut").innerHTML = '<p class="small">' + esc(o.txt) + '<span class="res">' + esc(o.col) + "</span></p><p class=\"small muted\">Use that column on your game's CRT. Some games cap or floor the column; check the game's combat rules.</p>"; };
+function renderTables(){
+  var d = C.filter(function(c){ return c.mod && c.mod[0] === IP.mod && (c.layer === "chart" || c.layer === "notes"); });
+  $("#tblDocs").innerHTML = d.length ? d.map(link).join("") : '<span class="small muted">No chart text was loaded for this game.</span>';
+}
+/* dice */
+var $d1 = $("#d1"), $d2 = $("#d2");
+function d6(){ return 1 + Math.floor(Math.random() * 6); }
+function roll(n){ var a = d6(), b = n === 2 ? d6() : null; $d1.textContent = a; $d2.textContent = b == null ? "–" : b; $("#dsum").textContent = b == null ? "" : "= " + (a + b); $("#tRes").textContent = b == null ? a : a + " + " + b + " = " + (a + b); }
+$("#roll1").onclick = $("#tD6").onclick = function(){ roll(1); }; $("#roll2").onclick = $("#tD66").onclick = function(){ roll(2); };
+/* search / library */
+function tokens(q){ return String(q).toLowerCase().split(/[^a-z0-9.]+/).filter(function(t){ return t.length > 1; }); }
+function score(c, toks, qref){
+  var s = 0, ref = c.ref.toLowerCase(), title = c.title.toLowerCase(), body = c.body.toLowerCase();
+  if(qref && (ref === qref || ref.replace(/^\w+ /, "") === qref)) s += 50;
+  toks.forEach(function(t){ if(title.indexOf(t) > -1) s += 6; if(ref.indexOf(t) > -1) s += 4; var i = body.indexOf(t), n = 0; while(i > -1 && n < 6){ n++; i = body.indexOf(t, i + t.length); } s += n; });
+  return s > 0 ? s + RANK[c.layer] * 0.3 : 0;
+}
+function search(q, all, n){ var toks = tokens(q), qref = String(q).toLowerCase().trim(); return C.filter(function(c){ return all || inPlay(c); }).map(function(c){ return { c: c, s: score(c, toks, qref) }; }).filter(function(x){ return x.s > 0; }).sort(function(a, b){ return b.s - a.s; }).slice(0, n || 30); }
+function renderRules(){
+  var q = $("#q").value.trim();
+  if(q){ var rs = search(q, $("#qAll").checked, 40); $("#qRes").innerHTML = rs.length ? '<div class="cardlist">' + rs.map(function(x){ return link(x.c).replace('<span class="n">', "<span class=\"n\">" + tag(x.c).replace(/<[^>]+>/g, "").slice(0, 0)); }).join("") + "</div>" : '<span class="small muted">Nothing found.</span>'; } else $("#qRes").innerHTML = "";
+  var series = C.filter(function(c){ return c.layer === "core"; });
+  var html = '<details class="card" open><summary><b>SCS Series Rules (v18)</b> <span class="pill">' + series.length + '</span></summary><div class="cardlist">' + series.map(link).join("") + "</div></details>";
+  var ser = C.filter(function(c){ return !c.mod && c.layer === "notes"; });
+  if(ser.length) html += '<details class="card"><summary><b>Series errata</b></summary><div class="cardlist">' + ser.map(link).join("") + "</div></details>";
+  D.mods.forEach(function(m){ var l = C.filter(function(c){ return c.mod && c.mod[0] === m.id; }); html += '<details class="card"' + (m.id === IP.mod ? " open" : "") + "><summary><b>" + esc(m.name) + '</b> <span class="pill">' + l.length + " sections</span></summary><div class=\"cardlist\">" + l.map(link).join("") + "</div></details>"; });
+  $("#browse").innerHTML = html;
+}
+$("#q").oninput = $("#qAll").onchange = renderRules;
+/* ask */
+var CHAT = [], sample = null, busy = false;
+function apiKey(){ try{ return localStorage.getItem("scsra:apikey") || localStorage.getItem("gtsra:apikey") || localStorage.getItem("ocsra:apikey") || localStorage.getItem("bcsra:apikey") || ""; }catch(e){ return ""; } }
+function ctxFor(q){ var rs = search(q, false, 8); return rs.map(function(x){ return "[" + x.c.ref + "] " + LAYER[x.c.layer] + " - " + x.c.title + "\n" + x.c.body.slice(0, 1800); }).join("\n\n---\n\n"); }
+function drawThread(){ $("#askThread").innerHTML = CHAT.map(function(m){ return m.role === "user" ? '<div class="qq">' + esc(m.content) + "</div>" : '<div class="aa' + (m.err ? " err" : "") + '"><div class="body">' + (m.content ? esc(m.content) : "Checking the rules…") + "</div></div>"; }).join(""); }
+function renderAsk(){ $("#askInfo").innerHTML = "Answers come from the rules in play: " + esc($("#srcnote").textContent.replace(/^Playing: /, "")) + '. <a class="sref" data-go-tab="inplay">Change</a>'; $("#askEx").innerHTML = ["How does supply work in " + MOD[IP.mod].name + "?", "What are the victory conditions for this scenario?", "Which series rules does " + MOD[IP.mod].name + " change?"].map(function(q){ return '<button class="pillbtn" type="button" data-q="' + esc(q) + '">' + esc(q) + "</button>"; }).join(" "); }
+function ask(q){
+  if(busy || !q.trim()) return; var key = apiKey();
+  if(!sample && !key){ CHAT.push({ role: "assistant", err: true, content: "Add your Anthropic API key under the box below first." }); drawThread(); $("#apiBox").hidden = false; $("#apiBox").open = true; return; }
+  busy = true; CHAT.push({ role: "user", content: q }); var a = { role: "assistant", content: "" }; CHAT.push(a); drawThread();
+  var sys = "You are a rules assistant for Multi-Man Publishing's Standard Combat Series. Answer ONLY from the rules text provided, citing section numbers in [brackets]. Layers by precedence: scenario, errata, game exclusive rules, optional rules, series rules. If the text does not answer it, say so. Playing: " + $("#srcnote").textContent;
+  var prompt = "RULES IN PLAY (excerpts):\n\n" + ctxFor(q) + "\n\nQUESTION: " + q;
+  var run = sample ? sample(sys + "\n\n" + prompt).then(function(r){ return r.text || r; }) : fetch("https://api.anthropic.com/v1/messages", { method: "POST", headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" }, body: JSON.stringify({ model: $("#apiModel").value || "claude-sonnet-5-5", max_tokens: 1500, system: sys, messages: [{ role: "user", content: prompt }] }) }).then(function(r){ return r.json().then(function(j){ if(!r.ok) throw new Error((j.error && j.error.message) || "HTTP " + r.status); return (j.content || []).map(function(c){ return c.text || ""; }).join(""); }); });
+  run.then(function(t){ a.content = t; }).catch(function(e){ a.err = true; a.content = "Could not get an answer: " + (e && e.message || e); }).then(function(){ busy = false; drawThread(); });
+}
+$("#askF").onsubmit = function(e){ e.preventDefault(); var q = $("#askQ").value; $("#askQ").value = ""; ask(q); };
+$("#askClr").onclick = function(){ CHAT = []; drawThread(); };
+$("#askEx").addEventListener("click", function(e){ var q = e.target.getAttribute("data-q"); if(q) ask(q); });
+$("#apiSave").onclick = function(){ try{ localStorage.setItem("scsra:apikey", $("#apiKey").value.trim()); $("#apiMsg").textContent = "Saved on this device."; }catch(e){} };
+(function(){ var k = apiKey(); if(k) $("#apiKey").value = k;
+  function noClaude(){ $("#apiBox").hidden = false; $("#askNote").textContent = apiKey() ? "Using your Anthropic API key." : "Not inside the Claude app: add an API key below to use Ask."; }
+  try{ if(window.claude && window.claude.use) window.claude.use("sample").then(function(s){ sample = s; if(s) $("#askNote").textContent = ""; else noClaude(); }).catch(noClaude); else noClaude(); }catch(e){ noClaude(); } })();
+/* tabs */
+var TABS = ["inplay", "pregame", "sop", "tables", "ask", "rules"], cur = ld("tab", "inplay");
+function tab(t){ cur = t; sv("tab", t); TABS.forEach(function(x){ $("#p-" + x).hidden = x !== t; }); $$("#tabs .tabbtn").forEach(function(b){ b.setAttribute("aria-selected", b.getAttribute("data-t") === t ? "true" : "false"); }); window.scrollTo(0, 0); }
+$("#tabs").addEventListener("click", function(e){ var t = e.target.getAttribute("data-t"); if(t) tab(t); });
+function renderAll(){ fillHeader(); renderInPlay(); renderPre(); renderSop(); renderTables(); renderAsk(); renderRules(); }
+renderAll(); tab(TABS.indexOf(cur) > -1 ? cur : "inplay");
+if("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) navigator.serviceWorker.register("sw.js").catch(function(){});
+})();
+</script>
+</body>
+</html>
