@@ -3,7 +3,7 @@
 usage: build_data.py <txt_dir> <out.json>"""
 import re, sys, json, os
 TXT = sys.argv[1]; OUT = sys.argv[2]
-VERSION = "2026.12.21.1"
+VERSION = "2026.12.21.2"
 def rd(n):
     p = os.path.join(TXT, n + ".txt")
     if not os.path.exists(p): return ""
@@ -32,7 +32,6 @@ GAMES = [
  ("ROS","Rostov '41",2020,"Rostov_Rules",[],["Rostov_Errata"],("major",2)),
  ("SP2","Stalingrad Pocket II",1996,"Stalingrad_Pocket_II",[],["stalingradpocket2errata"],("scen",None)),
  ("YK","Yom Kippur",1995,"YomKippur",[],["yomkippurerrata"],("major",4)),
- ("RTB","Race to the Bulge",2023,"SCS_Exclusive_Rules",[],[],("anchors",["Scholbach Schwerpunkt","Scouts Out!","Brawling","They shall be known by their deeds alone","Strike","Strike–Counter Strike"])),
 ]
 HEAD = re.compile(r"^(\d{1,2}\.\d{1,2}[a-z]?)\.?\s+([A-Z“‘\"'(][^\n]{1,90})$")
 MAJOR = re.compile(r"^(\d{1,2}\.0)\.?\s+([A-Z][^\n]{1,80})$")
