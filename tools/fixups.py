@@ -4,8 +4,9 @@ rule before them, puts set-up lines back into their scenarios, and reflows the t
 import json, re, sys
 sys.dont_write_bytecode = True
 from sop import SOP
+from phase_rules import attach, options, NAMES, WATCH
 from series import SERIES, TITLES
-from extras import EXTRA, TABLES, BASTOGNE_AID, OVERRIDE, CHARTS
+from extras import EXTRA, TABLES, BASTOGNE_AID, OVERRIDE, CHARTS, RATING
 f = sys.argv[1]; d = json.load(open(f, encoding="utf8"))
 if d.get("fixed"): sys.exit("already fixed; rebuild from build_data.py first")
 JUNK = re.compile(r"^(Multi-Man Publishing.*|.*403 Headquarters Drive.*|© ?\d{4}.*|\d{4} Multi-Man.*|.*All Rights Reserved\.?|l Rights Reserved|The Gamers, Inc\.?|Page \d+|\d+/\d+/\d+ \d+:\d+.*|.*\.indd \d*|.*, SCS #\d+\w*|Yom Kippur SCS #4|Gazala SCS #6|Stalingrad Pocket II SCS #1a|Standard Combat Series|STANDARD COMBAT SERIES:.*)$")
@@ -176,6 +177,7 @@ if bad: sys.exit("rules cited by sop.py that do not exist: " + ", ".join(sorted(
 k = next(k for k, c in enumerate(C) if c["id"] == "BAS:err:bastogneerrata")
 C.insert(k, {"id": "BAS:doc:sop_aid", "ref": "BAS aid", "sec": "Aid", "title": "Bastogne sequence and rules summary (Einar Magerøy, v1.2)", "layer": "chart", "mod": ["BAS"], "doc": "Bastogne Sequence of Play v.1.2, player aid by Einar Magerøy", "body": BASTOGNE_AID})
 d["tables"] = TABLES; d["charts"] = {g: [{"f": a, "t": t, "n": n} for a, t, n in l] for g, l in CHARTS.items()}; d["sop"] = SOP
+d["chunks"] = C; options(d); attach(SOP, C); d["fam"] = NAMES; d["watch"] = WATCH; d["rating"] = RATING
 MON = SOP["NA"]["tlabels"]
 for m in d["mods"]:
     ex = [c for c in C if c["layer"] == "scen" and c["mod"] == [m["id"]]]
@@ -196,6 +198,6 @@ for m in d["mods"]:
         elif fp and fp[1] in ("Axis", "Allied", "CW", "Commonwealth"): s["fp"] = {"CW": "Commonwealth"}.get(fp[1], fp[1])
         q = re.search(r"Initiative: (Soviet|German)", b)
         if q: s["init"] = q[1]
-order(C); d["chunks"] = C; d["fixed"] = 1; d["version"] = "2026.12.27.2"
+order(C); d["chunks"] = C; d["fixed"] = 1; d["version"] = "2026.12.27.3"
 json.dump(d, open(f, "w", encoding="utf8"), ensure_ascii=False, separators=(",", ":"))
 print(len(C), "chunks")

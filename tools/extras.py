@@ -252,3 +252,19 @@ CHARTS = {
  "SP2": [("sp2-1", "Combat, barrage and weather tables, Sequence of Play", ""), ("sp2-2", "Terrain Effects Chart", "")],
  "YK": [("yk-16", "Combat Results Table and Terrain Effects Chart", "")],
 }
+
+# barrages that roll one die against the firer's rating, then a second die to kill a step.
+# types: (firer, kill on this or more, who picks the unit, is it an Air Strike); terr: (target hex, barrage modifier, Air Strike modifier, Kill Roll modifier)
+def _rt(src, note, types, terr, **k): return dict(k, src=src, note=note, types=[list(t) for t in types], terr=[list(t) for t in terr])
+_T, _F = "the owner", "the firer"
+RATING = {
+ "AFB": _rt("AFB:1.9a", "Air Strikes only. Roll the Kill Roll for each unit in the hex.", [("Air Strike", 5, _T, 1)], [("Other terrain", 0, 0, 0), ("City", 1, 1, 0), ("Heavy Woods", 1, 1, 0)], per="each unit in the hex"),
+ "BAS": _rt("BAS:1.11a", "Name every barrage on a hex before you roll any.", [("Other artillery", 6, _T, 0), ("Yellow artillery", 4, _T, 0), ("Air Strike", 4, _T, 1), ("88mm guns", 5, _F, 0)], [("Other terrain", 0, 0, 0), ("Village", 1, 1, 0), ("Woods", -1, -1, 0)]),
+ "DOD": _rt("DOD:1.10a", "An unmodified 1 is always a DG and an unmodified 6 always misses. Strongpoints take losses first and are never DG.", [("Other artillery", 6, _T, 0), ("Yellow artillery", 4, _T, 0), ("Air Strike", 4, _T, 1), ("88mm guns or Strongpoint", 5, _F, 0)],
+   [("Other terrain", 0, 0, 0), ("Beach", -1, -1, 0), ("Heavy Bocage", 1, 1, -1), ("Woods", -1, 1, 0), ("Village", 1, 1, -1), ("City", 2, 2, -2)], one=1, six=1, single=1, over=1, overDG=1, na="Only one unit, and it has a Movement Allowance (Kill Roll -1)"),
+ "FJ": _rt("FJ:1.7a", "Roll separately for each unit in the hex. A Ju-87b also hits every adjacent hex at rating 2, with no Kill Roll there.", [("Barrage or Air Barrage", 5, _T, 0)], [("Other terrain", 0, 0, 0), ("Woods", 1, 1, 0), ("Marsh", 1, 1, 0), ("Village", 1, 1, 0), ("City", 2, 2, 0), ("Full-Hex Bridge", -2, -2, 0)], unit=1),
+ "INS": _rt("INS:1.10a", "A raw 1 is always a DG. Nothing modifies the Kill Roll.", [("Other artillery", 6, _T, 0), ("Yellow artillery", 4, _T, 0), ("Air Strike", 4, _T, 1), ("75mm or 88mm guns", 5, _F, 0)], [("Other terrain", 0, 0, 0), ("Woods", -1, 0, 0), ("Village or Fort", 1, 1, 0), ("City", 2, 2, 0)], one=1),
+ "NA": _rt("NA:3.5a", "Artillery and Air Strikes work the same way.", [("Artillery or Air Strike", 5, _F, 0)], [("No Fort", 0, 0, 0), ("Fort or Fort marker", 1, 1, 0)]),
+ "PB": _rt("PB:1.10a", "A raw 1 is always a DG. A barrage can never kill the last step in a hex.", [("Other artillery", 6, _T, 0), ("Yellow artillery", 4, _T, 0), ("Air Strike", 4, _T, 1), ("88mm guns", 5, _F, 0)], [("Other terrain", 0, 0, 0), ("Woods", -1, 0, 0), ("Village", 1, 1, 0), ("City", 2, 2, -1)], one=1, single=1, over=1, na="Only one unit in the hex (Kill Roll -1)"),
+ "ROS": _rt("ROS:1.6e", "No Kill Roll here: a modified roll at least 2 below the rating also flips a full-strength two-step unit. A barrage never kills a unit's last step.", [("Artillery", 0, _T, 0), ("Air Strike", 0, _F, 1)], [("Other terrain", 0, 0, 0), ("City", 1, 1, 0)], under=2),
+}

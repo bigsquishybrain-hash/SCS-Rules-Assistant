@@ -180,6 +180,15 @@ input[type=text],input[type=number],input[type=search],select,textarea{font:inhe
 .tabbtn[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent);font-weight:700}
 .ph{display:flex;gap:8px;align-items:center;padding:6px 8px;border-radius:7px;border:1px solid var(--line);margin:4px 0;background:var(--surface)}
 .ph.cur{border-color:var(--accent);background:var(--well);font-weight:700}
+.phw{margin:4px 0}.phw .ph{margin:0;width:100%;font:inherit;font-size:.9rem;color:var(--ink);text-align:left;cursor:pointer}.phw .ph span:first-child{flex:1}.phw .ph::after{content:"\25B8";color:var(--muted)}
+.phw.open .ph{border-color:var(--accent);border-radius:7px 7px 0 0}.phw.open .ph::after{content:"\25BE"}
+.phbox{border:1px solid var(--accent);border-top:0;border-radius:0 0 7px 7px;padding:10px 12px;background:var(--surface)}
+.fam{border:1px solid var(--line);border-radius:8px;margin:6px 0;background:var(--surface)}
+.fam>summary{cursor:pointer;list-style:none;display:flex;gap:8px;align-items:baseline;padding:8px 10px;font-weight:600;font-size:.9rem}.fam>summary::-webkit-details-marker{display:none}
+.fam>summary::before{content:"\25B8";color:var(--muted)}.fam[open]>summary::before{content:"\25BE"}.fam>summary .n{color:var(--accent);flex:none}.fam>summary .t{flex:1;min-width:0}
+.fam .fb{padding:0 12px 10px}.fam .one{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}.fam .one:first-child{border-top:0;margin-top:0;padding-top:0}
+.rh{font-size:.74rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700;margin:14px 0 4px}
+.cardlist a.sub{padding-left:22px}.cardlist small{display:block;color:var(--muted)}
 .big{font-size:1.3rem;font-weight:700}
 .res{font-size:1.1rem;font-weight:700;padding:8px 12px;border-radius:8px;background:var(--hit);color:var(--hit-ink);display:inline-block}
 .sopbar{display:flex;gap:28px;flex-wrap:wrap}
@@ -214,11 +223,15 @@ tbody th{text-align:left;font-weight:600}td.colhit{background:var(--well)}td.hit
     <button class="tabbtn" role="tab" data-t="tables">Tables</button>
     <button class="tabbtn" role="tab" data-t="ask">Ask</button>
     <button class="tabbtn" role="tab" data-t="rules">Rules library</button>
+    <button class="tabbtn" role="tab" data-t="charts">Charts</button>
   </nav>
 </header>
 <main style="padding:14px;max-width:980px;margin:0 auto">
 <section class="panel" id="p-inplay" hidden><div id="ipBody"></div></section>
-<section class="panel" id="p-pregame" hidden><div class="card"><h2>Pre-game checklist</h2><p class="small muted">Series set-up rules <span class="ref" data-id="S:4.0a">stacking 4.0a</span> and your game's scenario. Ticks are saved on this device.</p><div id="pgList"></div><button class="btn sm" id="pgReset" type="button">Clear ticks</button></div></section>
+<section class="panel" id="p-pregame" hidden><div class="card"><h2>Pre-game checklist</h2><p class="small muted">Ticks are saved on this device, separately for each game and scenario.</p>
+  <div class="row"><label style="min-width:0;max-width:100%">Scenario <select id="pgScen" style="max-width:100%"></select></label><span class="pill" id="pgCount"></span><button class="btn sm" id="pgReset" type="button">Clear ticks</button></div>
+  <div id="pgList" style="margin-top:8px"></div>
+  <div class="row" style="margin-top:12px"><button class="btn primary" id="pgGo" type="button">Start the first turn &rarr;</button></div></div></section>
 <section class="panel" id="p-sop" hidden>
   <div class="card">
     <div class="sopbar"><div><div class="muted small">Turn</div><div class="big" id="sTurn"></div></div><div><div class="muted small">Whose turn</div><div class="big" id="sSide"></div></div></div>
@@ -227,7 +240,8 @@ tbody th{text-align:left;font-weight:600}td.colhit{background:var(--well)}td.hit
     <div class="row" style="margin-top:10px"><button class="btn" id="bPrev" type="button">&larr; Back</button><button class="btn primary" id="bNext" type="button">Next &rarr;</button><button class="btn" id="bLoop" type="button" hidden></button><span class="spacer"></span><label class="small muted">Go to turn <select id="sGo" aria-label="Go to turn"></select></label><button class="btn sm" id="bReset" type="button">Start over</button></div>
   </div>
   <div class="card" id="phaseCard"></div>
-  <div class="card"><h2>This turn, in order</h2><p class="small muted" id="sNote"></p><div id="phList"></div></div>
+  <div class="card"><h2>This turn, in order</h2><p class="small muted">Tap a phase to open its rules underneath. Your place in the turn doesn't move.</p><p class="small muted" id="sNote"></p><div id="phList"></div></div>
+  <div class="card"><h2>Log</h2><div class="log" id="sopLog"></div></div>
 </section>
 <section class="panel" id="p-tables" hidden>
   <div class="card"><h2>Combat odds</h2><p class="small muted" id="cInfo"></p>
@@ -241,27 +255,45 @@ tbody th{text-align:left;font-weight:600}td.colhit{background:var(--well)}td.hit
     <div class="row"><label><span id="bLab"></span> <input type="number" id="bA" min="0" step="any" style="width:5.4em"></label><label>Dice total <input type="number" id="bR" min="1" max="12" style="width:5em"></label><button class="btn" id="bRoll" type="button">Roll</button></div>
     <div class="row" id="bSh" style="margin-top:8px"><label class="chk"><input type="checkbox" id="bT"> <span></span></label><label class="chk"><input type="checkbox" id="bN"> <span></span></label></div>
     <div id="bOut" style="margin-top:10px" aria-live="polite"></div></div>
-  <div class="card" id="chCard"><h2>Chart pages</h2><p class="small muted">Tap a page to open it in a window you can drag, resize and zoom.</p><div class="charts" id="gCharts"></div></div>
+  <div class="card" id="kCard" hidden><h2 id="kH">Barrage and Kill Roll</h2><p class="small muted" id="kInfo"></p>
+    <div class="row"><label>Rating <input type="number" id="kR" min="0" max="12" style="width:5em"></label><label>Firer <select id="kY"></select></label><label>Target hex <select id="kT"></select></label></div>
+    <div class="row" style="margin-top:8px"><label class="chk" id="kSL"><input type="checkbox" id="kS"> <span></span></label><label id="kOL">Units over the stacking limit <input type="number" id="kO" min="0" max="9" style="width:4.6em"></label></div>
+    <div class="row" style="margin-top:8px"><label>DG die <input type="number" id="kD" min="1" max="6" style="width:4.6em"></label><label id="kKL">Kill die <input type="number" id="kK" min="1" max="6" style="width:4.6em"></label><button class="btn" id="kRoll" type="button">Roll</button></div>
+    <div id="kOut" style="margin-top:10px" aria-live="polite"></div></div>
+  <p class="small"><a class="sref" data-go-tab="charts">Terrain and other chart pages</a></p>
   <div id="gTables"></div>
   <div class="card"><h2>Dice</h2><p class="small muted">Most SCS games resolve combat with two dice, read as 2-12 or as 11-66. Your game's Combat Results Table says which.</p><div class="row"><button class="btn" id="tD6" type="button">Roll 1 die</button><button class="btn" id="tD66" type="button">Roll 2 dice</button><span class="res" id="tRes">–</span></div></div>
   <div class="card"><h2>Chart text for this game</h2><p class="small muted">Tables and player-aid text pulled from the PDFs. The PDFs are the authority.</p><div id="tblDocs" class="cardlist"></div></div>
 </section>
 <section class="panel" id="p-ask" hidden>
-  <div class="card"><p class="small muted" id="askInfo"></p><div class="thread" id="askThread"></div>
-  <form id="askF"><textarea id="askQ" style="width:100%;min-height:70px" placeholder="Ask a rules question…" aria-label="Your question"></textarea>
-  <div class="row" style="margin-top:8px"><button class="btn primary" id="askB">Ask</button><button type="button" class="btn sm" id="askClr">New conversation</button></div></form>
-  <div class="row" id="askEx" style="margin-top:10px"></div><p class="small muted" id="askNote">Connecting to Claude…</p>
-  <details id="apiBox" hidden style="margin-top:8px"><summary class="small" style="cursor:pointer">Claude API key (needed outside the Claude app)</summary>
-  <div class="row" style="margin-top:8px"><label class="f" style="flex:1 1 260px">Anthropic API key<input type="password" id="apiKey" autocomplete="off" placeholder="sk-ant-…"></label><label class="f">Model<select id="apiModel"><option value="claude-sonnet-5-5">Sonnet 5.5 (fast, cheap)</option><option value="claude-opus-5-5">Opus 5.5 (smartest)</option></select></label><button type="button" class="btn sm" id="apiSave">Save</button></div>
-  <p class="small muted" id="apiMsg">Kept only in this browser, and sent only to api.anthropic.com. Each question bills your Anthropic account a few cents.</p></details></div>
+  <div class="card"><h2>Ask the rules</h2>
+    <p class="small muted" id="askInfo"></p>
+    <div class="thread" id="askThread"></div>
+    <form id="askF"><textarea class="ask" id="askQ" placeholder="Ask a rules question…" aria-label="Your question"></textarea>
+    <div class="row" style="margin-top:8px"><button class="btn primary" id="askB">Ask</button><button type="button" class="btn sm" id="askClr">New conversation</button>
+    <label class="chk"><input type="checkbox" id="askGrump"> Grumpy grognard voice</label></div></form>
+    <div class="row" id="askEx" style="margin-top:10px"></div>
+    <p class="small muted" id="askNote">Connecting to Claude…</p>
+    <details id="apiBox" hidden style="margin-top:8px"><summary class="small" style="cursor:pointer">Claude API key (needed outside the Claude app)</summary>
+      <div class="row" style="margin-top:8px"><label class="f" style="flex:1 1 260px">Anthropic API key<input type="password" id="apiKey" autocomplete="off" placeholder="sk-ant-..."></label>
+      <label class="f">Model<select id="apiModel"><option value="claude-sonnet-5-6">Sonnet 5.6 (fast, cheap)</option><option value="claude-opus-5-6">Opus 5.6 (smartest)</option><option value="claude-haiku-5-5">Haiku 5.5 (cheapest)</option></select></label>
+      <button type="button" class="btn sm" id="apiSave" style="margin-top:14px">Save</button></div>
+      <p class="small muted" id="apiMsg">Kept only in this browser on this device, and sent only to api.anthropic.com. Each question bills your Anthropic account a few cents.</p>
+    </details>
+  </div>
 </section>
+
 <section class="panel" id="p-rules" hidden>
-  <div class="card"><div class="row"><input type="search" id="q" placeholder="Search rules, or a number like 7.4, BAS 5.3, errata" style="flex:1 1 280px"><label class="chk"><input type="checkbox" id="qAll"> include rules not in play</label></div><div id="qRes" style="margin-top:8px"></div></div>
+  <div class="card"><div class="row"><input type="search" id="q" placeholder="Search rules, or a number like 7.4, BAS 5.3, errata" style="flex:1 1 280px"><label class="chk"><input type="checkbox" id="qAll"> include rules not in play</label></div><div class="row" id="qLayers" style="margin-top:8px"></div><div id="qRes" style="margin-top:8px"></div></div>
   <div id="browse"></div>
+</section>
+<section class="panel" id="p-charts" hidden>
+  <div class="card"><h2>Charts</h2><p class="small muted">Tap a page to open it in a window you can drag, resize and zoom.</p><label class="chk"><input type="checkbox" id="chAll"> Show every game's charts</label></div>
+  <div id="chBody"></div>
 </section>
 </main>
 <footer style="padding:14px;color:var(--muted);font-size:.78rem;max-width:980px;margin:0 auto">Rules text extracted from your MMP/The Gamers SCS PDFs (Series Rules v18, 19 game rulebooks, scenario cards, player aids and errata). Extraction is automatic and layout can be imperfect: the PDFs are the authority.</footer>
-<div class="drawer" id="drawer" hidden><div class="dh"><b id="dT"></b><button class="btn sm" id="dX" type="button">Close</button></div><div class="db" id="dB"></div></div>
+<div class="drawer" id="drawer" hidden><div class="dh"><b id="dT"></b><button class="btn sm" id="dBack" type="button" hidden>&larr; Back</button><button class="btn sm" id="dX" type="button">Close</button></div><div class="db" id="dB"></div></div>
 <div id="lb" role="dialog" aria-label="Chart viewer"><div id="lbH"><span id="lbT">Chart</span><button type="button" id="lbZo" title="Zoom out">−</button><span id="lbZ">Fit</span><button type="button" id="lbZi" title="Zoom in">+</button><button type="button" id="lbFit">Fit</button><button type="button" id="lb100">100%</button><button type="button" id="lbX" title="Close">✕</button></div><div id="lbB"><img id="lbI" alt="" draggable="false"></div></div>
 <script id="scs-data" type="application/json">/*DATA*/</script>
 <script>
@@ -273,22 +305,66 @@ function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(
 function ld(k, d){ try{ var v = localStorage.getItem("scsra:" + k); return v == null ? d : JSON.parse(v); }catch(e){ return d; } }
 function sv(k, v){ try{ localStorage.setItem("scsra:" + k, JSON.stringify(v)); }catch(e){} }
 var C = D.chunks, MOD = {}; D.mods.forEach(function(m){ MOD[m.id] = m; });
-var LAYER = { core: "Series", mod: "Game rule", mopt: "Game optional", scen: "Scenario", errata: "Errata", notes: "Notes", chart: "Chart text" };
-var RANK = { scen: 5, errata: 4, mod: 3, mopt: 3, core: 1, notes: 0, chart: 0 };
+var LAYER = { core: "Series", mod: "Game rule", mopt: "Game optional", scen: "Scenario", errata: "Errata", notes: "Notes", chart: "Chart text", house: "House" };
+var RANK = { house: 6, scen: 5, errata: 4, mod: 3, mopt: 3, core: 1, notes: 0, chart: 0 };
 var ID = {}; C.forEach(function(c){ c.body = c.body || ""; ID[c.id] = c; });
 var IP = ld("inplay", { mod: D.mods[0].id, scen: "", opts: {}, errata: true, notes: true });
 if(!MOD[IP.mod]) IP.mod = D.mods[0].id;
+if(IP.notes == null) IP.notes = true;
+var HOUSE = ld("house", []);
 function save(){ sv("inplay", IP); }
 function inPlay(c){
   if(c.layer === "core") return true;
   if(!c.mod) return c.layer === "notes" ? IP.notes : true;
   if(c.mod.indexOf(IP.mod) < 0) return false;
-  if(c.layer === "mopt") return !!IP.opts[c.id];
+  if(c.layer === "mopt") return !!IP.opts[c.opt];
   if(c.layer === "errata") return IP.errata;
   if(c.layer === "scen") return !IP.scen || c.sec === IP.scen;
   if(c.layer === "notes") return IP.notes;
   return true;
 }
+function houseOn(){ return IP.house === false ? [] : HOUSE.filter(function(h){ return h.on !== false && (!h.mod || h.mod === IP.mod); }); }
+function snip(t, n){ t = String(t || "").replace(/\s+/g, " ").trim(); return t.length > n ? t.slice(0, n) + "\u2026" : t; }
+/* rules that belong together: 1.11 with 1.11a, b...; the series book goes by chapter */
+function numOf(c){ return c.ref.split(" ").pop(); }
+function famOf(c){ return c.layer === "core" ? (/^\d/.test(c.ref) ? "S:" + parseInt(c.ref, 10) : c.id) : /^(mod|mopt)$/.test(c.layer) && /^\d/.test(numOf(c)) ? c.mod[0] + ":" + numOf(c).replace(/[a-z]$/, "") : c.id; }
+var FAM = {}; C.forEach(function(c){ var f = famOf(c); (FAM[f] = FAM[f] || []).push(c); });
+function famTitle(f, l){ if(D.fam[f]) return D.fam[f]; var k = f.split(":"), h = (FAM[f] || l).filter(function(c){ return numOf(c) === k[1]; })[0]; return (h || l[0]).title; }
+/* a rule number as printed or typed, "7.4", "SCS 7.4", "BAS 1.11a", to the rules it names */
+function resolve(cite, g){
+  var t = String(cite || "").replace(/\s+/g, " ").trim().replace(/^(SCS|series)( rules?)? /i, "S "), m = t.match(/^(?:([A-Za-z][A-Za-z0-9]*) )?(\d+\.\d+)([a-z]?)$/i);
+  if(!m){ var u = t.toUpperCase(); return C.filter(function(c){ return c.ref.toUpperCase() === u || c.id.toUpperCase() === u; }); }
+  var o = m[1] ? m[1].toUpperCase() : g || "S"; if(o !== "S" && !MOD[o]) return [];
+  var id = o + ":" + m[2] + m[3].toLowerCase(), hit = ID[id], base = o + ":" + m[2];
+  if(m[3]) return hit ? [hit] : ID[base] ? [ID[base]] : [];
+  var l = C.filter(function(c){ return /^(core|mod|mopt)$/.test(c.layer) && (c.layer === "core" ? "S" : c.mod[0]) === o && (o === "S" && /\.0$/.test(m[2]) ? numOf(c).replace(/[a-z]$/, "") : numOf(c).replace(/[a-z]$/, "")) === m[2]; });
+  return l.length ? l : hit ? [hit] : C.filter(function(c){ return c.mod && c.mod[0] === o && c.layer === "scen" && numOf(c).replace(/[a-z]$/, "") === m[2]; });
+}
+function chip(cite, label, g){ var l = resolve(cite, g), c = l[0]; if(!c) return esc(label || cite); return '<a class="ref' + (l.some(inPlay) ? "" : " off") + '" data-r="' + esc((c.layer === "core" ? "S " : c.mod ? c.mod[0] + " " : "") + (/\d+\.\d+[a-z]?$/.test(cite) ? cite.match(/\d+\.\d+[a-z]?$/)[0] : c.ref.replace(/^\w+ /, ""))) + '" title="' + esc(c.title) + '">' + esc(label || cite) + "</a>"; }
+/* turn rule numbers inside rule text into links. A bare number in a game's book means that game's own rule */
+function linkify(text, g){
+  var keep = [], put = function(h){ keep.push(h); return "\u0001" + (keep.length - 1) + "\u0001"; };
+  return esc(text).replace(/\b(SCS|[Ss]eries)( [Rr]ules?)? (\d{1,2}\.\d{1,2}[a-z]?)\b/g, function(m, a, b, n){ return resolve(n, "S").length ? put(chip(n, m, "S")) : m; })
+    .replace(/(^|[^\w.\u0001$:/])(\d{1,2}\.\d{1,2}[a-z]?)(?![\w:]|\.\d|[ -](?:SP|MP|step|hex|Stacking|point|mile|km|kilom|inch))/g, function(m, p, n){ return resolve(n, g || "S").length ? p + put(chip(n, n, g || "S")) : m; })
+    .replace(/\u0001(\d+)\u0001/g, function(m, i){ return keep[+i]; });
+}
+function txtRefs(t){ return esc(t).replace(/\[([^\]]+)\]/g, function(m, x){ return x.split(/, */).map(function(n){ return chip(n, "SCS " + n, "S"); }).join(" "); }); }
+function bodyHtml(c){ return '<div class="body">' + linkify(c.body, c.mod ? c.mod[0] : "S") + "</div>"; }
+/* who else talks about this rule: your own rules, errata, and game rules that quote a series rule */
+var CITES = {}; C.forEach(function(c){ if(c.layer === "core" || !c.mod) return; var re = /\b(?:SCS|[Ss]eries)(?: [Rr]ules?)? (\d{1,2}\.\d{1,2}[a-z]?)\b/g, m; while((m = re.exec(c.body))){ var l = CITES[m[1]] = CITES[m[1]] || []; if(l.indexOf(c) < 0) l.push(c); } });
+var ERR = {}; C.forEach(function(c){ if(c.layer === "errata" && c.mod) ERR[c.mod[0]] = c; });
+function erratum(c){
+  var e = c.layer === "core" || !c.mod ? null : ERR[c.mod[0]], n = numOf(c); if(!e || !IP.errata || !/^\d+\.\d+[a-z]?$/.test(n)) return "";
+  var m = e.body.match(new RegExp("(^|[^\\d.])" + n.replace(".", "\\.") + "(?![\\w]|\\.\\d)")); if(!m) return "";
+  var i = m.index; return (i > 30 ? "\u2026" : "") + snip(e.body.slice(Math.max(0, i - 30), i + 320), 340);
+}
+function namedBy(c){
+  var n = numOf(c), out = houseOn().filter(function(h){ return String(h.changes || "").split(/[,;]+/).some(function(x){ return resolve(x, IP.mod).concat(resolve(x, "S")).indexOf(c) > -1; }); }).map(function(h){ return { kind: "house", label: h.title, text: h.text }; });
+  if(c.layer === "core") (CITES[n] || []).filter(inPlay).forEach(function(x){ out.push({ kind: x.layer, c: x, label: x.ref, text: x.title + ": " + x.body }); });
+  else { var e = erratum(c); if(e) out.push({ kind: "errata", c: ERR[c.mod[0]], label: "Errata", text: e }); }
+  return out;
+}
+function touchHtml(c){ var l = namedBy(c); return l.length ? '<div class="ovr ' + ({ house: "house", errata: "err", scen: "scn" }[l[0].kind] || "mod") + '"><div class="k">Also see</div>' + l.map(function(t){ return '<div class="small" style="margin-top:4px">' + (t.c ? '<a class="ref" data-id="' + esc(t.c.id) + '">' + esc(t.label) + "</a>" : "<b>" + esc(t.label) + "</b>") + " " + esc(snip(t.text, 340)) + "</div>"; }).join("") + "</div>" : ""; }
 function whyNot(c){
   if(c.layer === "mopt") return "optional rule switched off";
   if(c.mod && c.mod.indexOf(IP.mod) < 0) return "belongs to " + MOD[c.mod[0]].name;
@@ -302,24 +378,30 @@ function fillHeader(){
   $("#modSel").innerHTML = D.mods.map(function(m){ return '<option value="' + m.id + '"' + (m.id === IP.mod ? " selected" : "") + ">" + esc(m.name) + " (" + m.year + ")</option>"; }).join("");
   $("#hdrScen").innerHTML = '<option value="">All / not picked</option>' + modScens(IP.mod).map(function(s){ return '<option value="' + esc(s.sec) + '"' + (s.sec === IP.scen ? " selected" : "") + ">" + esc(s.title) + "</option>"; }).join("");
   var os = D.opts.filter(function(o){ return o.mod === IP.mod; });
-  $("#optList").innerHTML = os.length ? os.map(function(o){ return '<label><input type="checkbox" data-o="' + esc(o.id) + '"' + (IP.opts[o.id] ? " checked" : "") + "> <span>" + esc(o.ref.replace(/^\w+ /, "") + " " + o.label) + "</span></label>"; }).join("") : '<span class="small muted">This game has no optional rules listed.</span>';
+  $("#optList").innerHTML = os.length ? os.map(function(o){ return '<label><input type="checkbox" data-o="' + esc(o.id) + '"' + (IP.opts[o.id] ? " checked" : "") + "> <span>" + esc(o.label) + " <small>" + esc(o.ref.replace(/^\w+ /, "")) + "</small></span></label>"; }).join("") : '<span class="small muted">This game has no optional rules listed.</span>';
   var on = os.filter(function(o){ return IP.opts[o.id]; }).length; $("#optSum").textContent = "Optional rules" + (os.length ? " (" + on + "/" + os.length + ")" : "");
   var sc = IP.scen ? (modScens(IP.mod).filter(function(s){ return s.sec === IP.scen; })[0] || {}).title : "";
-  $("#srcnote").textContent = "Playing: " + MOD[IP.mod].name + (sc ? ", " + sc : "");
+  $("#srcnote").textContent = "Playing: " + MOD[IP.mod].name + (sc ? ", " + sc : "") + (on ? " + " + on + " optional" : "") + (IP.errata ? "" : ", errata off") + (houseOn().length ? " + " + houseOn().length + " of your own rules" : "");
   $("#appVer").textContent = "v" + D.version;
 }
-$("#modSel").onchange = function(){ IP.mod = this.value; IP.scen = ""; IP.opts = {}; save(); renderAll(); };
+$("#modSel").onchange = function(){ IP.mod = this.value; IP.scen = ""; IP.opts = {}; OPENPH = ""; CHAT = []; drawThread(); save(); renderAll(); };
 $("#hdrScen").onchange = function(){ IP.scen = this.value; save(); renderAll(); };
 $("#optList").addEventListener("change", function(e){ var o = e.target.getAttribute("data-o"); if(o){ IP.opts[o] = e.target.checked; save(); renderAll(); } });
 /* drawer */
-function openRule(id, back){
-  var c = ID[id]; if(!c) return;
-  $("#dT").textContent = c.ref + " · " + c.title;
-  $("#dB").innerHTML = '<p class="small">' + tag(c) + (inPlay(c) ? "" : ' <span class="pill">not in play: ' + whyNot(c) + "</span>") + ' <span class="muted">source: ' + esc(c.doc) + "</span></p><div class=\"body\">" + esc(c.body) + "</div>";
-  $("#drawer").hidden = false;
+var STACK = [];
+function openRule(key, push){
+  var one = ID[key], l = one ? [one] : resolve(key); if(!l.length) return;
+  /* a parent rule opens with its lettered cases */
+  if(one && /^(core|mod|mopt)$/.test(one.layer) && /^\d+\.\d+$/.test(numOf(one))) l = resolve(numOf(one), one.layer === "core" ? "S" : one.mod[0]);
+  if(push !== false) STACK.push(key); $("#dBack").hidden = STACK.length < 2;
+  $("#dT").textContent = (l.length > 1 && !/^\d+\.\d+$/.test(numOf(l[0])) ? numOf(l[0]).replace(/[a-z]$/, "") + " \u00b7 " + famTitle(famOf(l[0]), l) : l[0].ref + " \u00b7 " + l[0].title);
+  $("#dB").innerHTML = l.map(function(c){ return '<div style="margin-bottom:14px"><p class="small">' + tag(c) + (l.length > 1 ? "<b>" + esc(c.ref + " " + c.title) + "</b> " : "") + (inPlay(c) ? "" : '<span class="pill">not in play: ' + whyNot(c) + "</span>") + ' <span class="muted">source: ' + esc(c.doc) + "</span></p>" + touchHtml(c) + bodyHtml(c) + "</div>"; }).join("");
+  $("#drawer").hidden = false; $("#dB").scrollTop = 0;
 }
-$("#dX").onclick = function(){ $("#drawer").hidden = true; };
-document.addEventListener("click", function(e){ var t = e.target.closest("[data-id]"); if(t && t.getAttribute("data-id")){ openRule(t.getAttribute("data-id")); } var g = e.target.closest("[data-go-tab]"); if(g) tab(g.getAttribute("data-go-tab")); });
+function shutDrawer(){ $("#drawer").hidden = true; STACK = []; }
+$("#dX").onclick = shutDrawer;
+$("#dBack").onclick = function(){ STACK.pop(); openRule(STACK[STACK.length - 1], false); };
+document.addEventListener("click", function(e){ var t = e.target.closest("[data-id], [data-r]"); if(t){ e.preventDefault(); openRule(t.getAttribute("data-id") || t.getAttribute("data-r")); } var g = e.target.closest("[data-go-tab]"); if(g) tab(g.getAttribute("data-go-tab")); });
 function link(c){ return '<a data-id="' + esc(c.id) + '"><span class="n">' + esc(c.ref.replace(/^\w+ /, "")) + "</span><span>" + esc(c.title) + (inPlay(c) ? "" : ' <span class="pill">off</span>') + "</span></a>"; }
 /* rules in play */
 function renderInPlay(){
@@ -328,12 +410,41 @@ function renderInPlay(){
   var er = C.filter(function(c){ return c.layer === "errata" && c.mod && c.mod[0] === IP.mod; });
   var opt = C.filter(function(c){ return c.layer === "mopt" && c.mod[0] === IP.mod && IP.opts[c.id]; });
   var rules = C.filter(function(c){ return c.layer === "mod" && c.mod[0] === IP.mod; });
-  var html = '<div class="card"><h2>' + esc(m.name) + (sc ? ": " + esc((modScens(IP.mod).filter(function(s){ return s.sec === sc; })[0] || {}).title || "") : "") + '</h2><p class="small muted">Precedence: your house rules, then the scenario, errata, the game\'s exclusive rules, optional rules you switched on, and last the SCS series rules (v18). ' + modScens(IP.mod).length + " scenarios loaded for this game.</p></div>";
+  var sheet = function(col, on, k, title, desc, input){ return '<div class="stack-sheet' + (on ? "" : " off") + '" style="--c:' + col + '">' + (input ? '<input type="checkbox" data-ip="' + input + '" aria-label="' + esc(title) + '"' + (on ? " checked" : "") + ">" : "<span></span>") + "<b>" + esc(title) + '</b><span class="k">' + k + '</span><span class="d">' + desc + "</span></div>"; };
+  var opts = D.opts.filter(function(o){ return o.mod === IP.mod; }), on = opts.filter(function(o){ return IP.opts[o.id]; });
+  var stack = '<div class="card"><h2>What beats what</h2><p class="small muted">Higher beats lower. Untick a layer to leave it out of searches, Ask and the phase rules.</p>' +
+    sheet("#a3141b", IP.house !== false, "1 \u00b7 Your rules", "House rules and special rules", houseOn().length + " active", "house") +
+    sheet("#5c3f86", !!sc, "2 \u00b7 Scenario", sc ? scenNow().title : "No scenario picked", "Pick one at the top of the page") +
+    sheet("#8a6100", IP.errata, "3 \u00b7 Errata", m.name + " errata", er.length ? "MMP's errata sheet" : "No errata sheet loaded", "errata") +
+    sheet("#c2410c", true, "4 \u00b7 Game rules", m.name, rules.length + " rules" + (opts.length ? ", " + on.length + " of " + opts.length + " optional rules on" : "")) +
+    sheet("#4f5a3a", true, "5 \u00b7 Series rules", "SCS series rules v18", "Always in play") +
+    sheet("#6a6556", IP.notes, "Not rules", "Designer and player notes", "Background only", "notes") + "</div>";
+  var html = '<div class="card"><h2>' + esc(m.name) + (sc ? ": " + esc((modScens(IP.mod).filter(function(s){ return s.sec === sc; })[0] || {}).title || "") : "") + '</h2><p class="small muted">Precedence: your house rules, then the scenario, errata, the game\'s exclusive rules, optional rules you switched on, and last the SCS series rules (v18). ' + modScens(IP.mod).length + " scenarios loaded for this game.</p></div>" + stack + houseHtml();
   html += '<div class="card"><h2>Scenario' + (sc ? "" : "s") + ' <span class="pill">' + scen.length + '</span></h2><div class="cardlist">' + (scen.length ? scen.map(link).join("") : '<span class="small muted">No scenarios were found in this game\'s rulebook. Check the PDF.</span>') + "</div></div>";
   html += '<div class="card"><h2>Errata <span class="pill">' + er.length + '</span></h2><div class="cardlist">' + (er.length ? er.map(link).join("") : '<span class="small muted">No errata sheet loaded.</span>') + "</div></div>";
   if(opt.length) html += '<div class="card"><h2>Optional rules switched on</h2><div class="cardlist">' + opt.map(link).join("") + "</div></div>";
   html += '<div class="card"><h2>Game rules <span class="pill">' + rules.length + '</span></h2><div class="cardlist">' + rules.map(link).join("") + "</div></div>";
   $("#ipBody").innerHTML = html;
+}
+$("#ipBody").addEventListener("change", function(e){
+  var k = e.target.getAttribute("data-ip"), h = e.target.getAttribute("data-hon");
+  if(k){ IP[k] = e.target.checked; save(); renderAll(); }
+  if(h != null){ HOUSE[+h].on = e.target.checked; saveHouse(); }
+});
+$("#ipBody").addEventListener("click", function(e){ var b = e.target.closest("[data-hdel]"); if(b){ HOUSE.splice(+b.getAttribute("data-hdel"), 1); saveHouse(); } });
+$("#ipBody").addEventListener("submit", function(e){ e.preventDefault();
+  HOUSE.push({ id: "h" + Date.now(), kind: $("#hK").value, mod: $("#hM").value || null, changes: $("#hC").value.trim(), phase: $("#hP").value, title: $("#hT").value.trim(), text: $("#hX").value.trim(), on: true }); saveHouse(); });
+/* your own rules */
+var HPH = { R: "Reinforcements", M: "Movement", B: "Barrage and air", C: "Combat", X: "Exploitation", S: "Supply", D: "DG removal and clean-up" };
+var HKIND = { house: "House rule", scenario: "Scenario rule", errata: "Clarification" };
+function saveHouse(){ sv("house", HOUSE); renderAll(); }
+function houseBox(h){ return '<div class="ovr house"><div class="k">' + esc(HKIND[h.kind] || h.kind) + "</div><b>" + esc(h.title) + '</b><div class="small">' + linkify(h.text, IP.mod) + "</div></div>"; }
+function houseFor(p){ var t = (p.t || "") + (/A/.test(p.t || "") ? "B" : ""); return houseOn().filter(function(h){ return h.phase && t.indexOf(h.phase) > -1; }); }
+function houseHtml(){
+  return '<div class="card"><h2>House rules and special rules</h2><p class="small muted">Yours beat everything else. They show up in the phase you pick, on the rules they change, in searches and in Ask. Saved on this device.</p><div class="hl">' +
+    (HOUSE.length ? HOUSE.map(function(x, i){ return '<div class="hrow"><div class="row" style="justify-content:space-between"><label class="chk"><input type="checkbox" data-hon="' + i + '"' + (x.on !== false ? " checked" : "") + "> <b>" + esc(x.title) + '</b></label><span class="small">' + esc(x.mod ? MOD[x.mod].name : "Every game") + (x.changes ? ", changes " + esc(x.changes) : "") + (x.phase ? ", " + esc(HPH[x.phase]) : "") + ' <button class="btn sm" type="button" data-hdel="' + i + '">Delete</button></span></div><div class="small">' + esc(x.text) + "</div></div>"; }).join("") : '<p class="small muted">None yet.</p>') + "</div>" +
+    '<details style="margin-top:10px"><summary class="sref small">Add one</summary><form><div class="row" style="margin-top:8px"><label class="f">Kind<select id="hK">' + Object.keys(HKIND).map(function(k){ return '<option value="' + k + '">' + HKIND[k] + "</option>"; }).join("") + '</select></label><label class="f">Applies to<select id="hM"><option value="' + IP.mod + '">' + esc(MOD[IP.mod].name) + '</option><option value="">Every game</option></select></label>' +
+    '<label class="f">Changes rule<input type="text" id="hC" placeholder="SCS 7.4, 1.8" size="12"></label><label class="f">Show in<select id="hP"><option value="">No phase</option>' + Object.keys(HPH).map(function(k){ return '<option value="' + k + '">' + HPH[k] + "</option>"; }).join("") + '</select></label></div><label class="f" style="margin-top:6px">Title<input type="text" id="hT" required></label><label class="f" style="margin-top:6px">Text<textarea id="hX" rows="3" required></textarea></label><button class="btn primary" style="margin-top:8px">Add</button></form></details></div>';
 }
 /* pre-game */
 function renderPre(){
@@ -343,12 +454,16 @@ function renderPre(){
     ["Set out the maps and counters; sort units by set-up listing.", null],
     ["Place the Game Turn marker and any scenario markers.", null],
     ["Set up (first-to-set-up player first) and note which hexes are Supply Sources.", null],
-    ["Check this game's errata (Rules in play tab).", null],
+    ["Check this game's errata.", ERR[IP.mod]],
     ["Check the exclusive rules for weather, supply, air strikes and special units.", null]];
   var st = ld("pg:" + IP.mod + ":" + IP.scen, {});
+  $("#pgScen").innerHTML = $("#hdrScen").innerHTML; $("#pgScen").value = IP.scen;
+  $("#pgCount").textContent = items.filter(function(x, i){ return st[i]; }).length + " of " + items.length + " done";
   $("#pgList").innerHTML = items.map(function(it, i){ return '<label class="chk" style="display:flex;gap:8px;margin:6px 0"><input type="checkbox" data-pg="' + i + '"' + (st[i] ? " checked" : "") + "> <span>" + esc(it[0]) + (it[1] ? ' <a class="sref" data-id="' + esc(it[1].id) + '">open</a>' : "") + "</span></label>"; }).join("");
 }
-$("#pgList").addEventListener("change", function(e){ var i = e.target.getAttribute("data-pg"); if(i == null) return; var k = "pg:" + IP.mod + ":" + IP.scen, st = ld(k, {}); st[i] = e.target.checked; sv(k, st); });
+$("#pgList").addEventListener("change", function(e){ var i = e.target.getAttribute("data-pg"); if(i == null) return; var k = "pg:" + IP.mod + ":" + IP.scen, st = ld(k, {}); st[i] = e.target.checked; sv(k, st); renderPre(); });
+$("#pgScen").onchange = function(){ IP.scen = this.value; save(); renderAll(); };
+$("#pgGo").onclick = function(){ sv(sopKey(), null); renderSop(); tab("sop"); };
 $("#pgReset").onclick = function(){ sv("pg:" + IP.mod + ":" + IP.scen, {}); renderPre(); };
 /* turn phases: each game's own sequence, from tools/sop.py */
 var TS = null;
@@ -414,16 +529,41 @@ function renderSop(){
   var tk = TS.done[x.key] || {};
   $("#phaseCard").innerHTML = '<div class="row"><h2 style="margin:0">' + esc(x.p.n) + "</h2>" + (x.who ? '<span class="pill ' + sideCls(x.who) + '">' + esc(x.who) + "</span>" : "") + (x.p.opt ? '<span class="pill">' + esc(x.p.opt) + "</span>" : "") + '</div><p class="small muted" style="margin:4px 0 0">' + esc(x.name) + "</p>" +
     x.p.do.map(function(st, k){ return '<div class="stepr"><label><input type="checkbox" data-st="' + k + '"' + (tk[k] ? " checked" : "") + "><span>" + esc(st[0]) + "</span></label>" + cite(st[1]) + "</div>"; }).join("") +
-    (/combat|barrage/i.test(x.p.n) ? '<p class="small" style="margin:10px 0 0"><a class="sref" data-go-tab="tables">Work out the odds</a></p>' : "");
+    (/combat|barrage|strike/i.test(x.p.n) ? '<p class="small" style="margin:10px 0 0"><a class="sref" data-go-tab="tables">Open the calculators</a></p>' : "") + rulesHtml(x.p);
   var bi = -1; $("#phList").innerHTML = L.map(function(y, k){ var h = y.bi !== bi ? '<div class="phb">' + esc(y.name) + "</div>" : ""; bi = y.bi;
-    return h + '<button type="button" class="ph' + (k === i ? " cur" : k < i ? " past" : "") + '" data-ph="' + y.key + '"' + (k === i ? ' aria-current="step"' : "") + "><span>" + esc(y.p.n) + "</span>" + (y.who && y.who !== y.side ? '<span class="pill ' + sideCls(y.who) + '">' + esc(y.who) + "</span>" : "") + "</button>"; }).join("");
+    var op = OPENPH === y.key;
+    return h + '<div class="phw' + (op ? " open" : "") + '"><button type="button" aria-expanded="' + op + '" class="ph' + (k === i ? " cur" : k < i ? " past" : "") + '" data-ph="' + y.key + '"' + (k === i ? ' aria-current="step"' : "") + "><span>" + esc(y.p.n) + "</span>" + (y.who && y.who !== y.side ? '<span class="pill ' + sideCls(y.who) + '">' + esc(y.who) + "</span>" : "") + "</button>" + (op ? '<div class="phbox">' + (k === i ? "" : '<ul class="steps small">' + y.p.do.map(function(st){ return "<li>" + esc(st[0]) + " " + cite(st[1]) + "</li>"; }).join("") + '</ul><p style="margin:10px 0 0"><button class="btn sm" type="button" data-jump="' + y.key + '">Make this the current phase</button></p>') + rulesHtml(y.p) + "</div>" : "") + "</div>"; }).join("");
+  drawLog();
   $("#sNote").innerHTML = (sq.note ? esc(sq.note) + " " : "") + '<a class="sref" data-id="' + esc(sq.ref) + '">Whole sequence</a> · <a class="sref" data-id="S:1.0">Series version</a>';
 }
+/* the rules of a phase, one fold-out per rule family: the game's own first, then the series */
+function famsOf(p){
+  var ids = []; p.rules.concat(p.do.map(function(x){ return x[1]; })).forEach(function(i){ if(ids.indexOf(i) < 0 && ID[i] && inPlay(ID[i]) && ID[i].body.trim()) ids.push(i); });
+  var F = {}, L = []; ids.forEach(function(i){ var c = ID[i], f = famOf(c); if(!F[f]){ F[f] = { f: f, core: c.layer === "core", l: [] }; L.push(F[f]); } F[f].l.push(c); });
+  L.forEach(function(x){ x.l.sort(function(a, b){ return C.indexOf(a) - C.indexOf(b); }); });
+  return L;
+}
+function rulesHtml(p){
+  var L = famsOf(p), room = 1500, first = true;
+  var row = function(x){
+    var n = x.l.reduce(function(t, c){ return t + c.body.length; }, 0), open = first || n <= room; first = false; room = open ? room - n : 0;
+    return '<details class="fam"' + (open ? " open" : "") + '><summary><span class="n">' + esc(x.core ? "SCS " + (x.l.length === 1 ? x.l[0].ref : x.f.split(":")[1] + ".0") : x.l.length === 1 ? numOf(x.l[0]) : x.f.split(":")[1]) + '</span><span class="t">' + esc(x.l.length === 1 ? x.l[0].title : famTitle(x.f, x.l)) + "</span>" + (x.l.some(function(c){ return erratum(c); }) ? '<span class="pill">errata</span>' : "") + '</summary><div class="fb">' +
+      x.l.map(function(c){ return '<div class="one">' + (x.l.length > 1 ? '<div class="small"><b>' + esc(numOf(c)) + (c.body.indexOf(c.title.replace(/ \u2026$/, "")) === 0 ? "" : " " + esc(c.title)) + "</b></div>" : "") + touchHtml(c) + bodyHtml(c) + "</div>"; }).join("") + "</div></details>"; };
+  var own = L.filter(function(x){ return !x.core; }), ser = L.filter(function(x){ return x.core; }), w = (p.t || "").split("").reduce(function(a, k){ return a.concat(D.watch[k] || []); }, []), h = houseFor(p);
+  return (h.length ? '<div class="rh">Your rules</div>' + h.map(houseBox).join("") : "") +
+    (own.length ? '<div class="rh">' + esc(MOD[IP.mod].name) + " rules</div>" + own.map(row).join("") : "") +
+    (ser.length ? '<div class="rh">Series rules' + (own.length ? ", where the game doesn't say otherwise" : "") + "</div>" + ser.map(row).join("") : "") +
+    (w.length ? '<div class="rh">Easy to forget, from the series rules</div><ul class="watch small">' + w.map(function(t){ return "<li>" + txtRefs(t) + "</li>"; }).join("") + "</ul>" : "");
+}
+var OPENPH = "";
+function logIt(t){ loadTS(); TS.log = [turnName(TS.turn) + ": " + t].concat(TS.log || []).slice(0, 80); sv(sopKey(), TS); drawLog(); }
+function drawLog(){ $("#sopLog").innerHTML = (TS.log || []).length ? TS.log.map(esc).join("<br>") : "New turns and calculator rolls show up here."; }
 function putTS(){ sv(sopKey(), TS); renderSop(); }
 function stepSop(d){
+  OPENPH = "";
   var L = phasesOf(TS.turn, TS.sw), i = at(L) + d;
   if(d > 0) delete TS.done[TS.key];
-  if(i >= L.length){ var l = lastTurn(); if(l && TS.turn >= l) return; TS.turn++; TS.done = {}; i = 0; L = phasesOf(TS.turn, TS.sw); resetSw(); L = phasesOf(TS.turn, TS.sw); }
+  if(i >= L.length){ var l = lastTurn(); if(l && TS.turn >= l) return; TS.turn++; TS.done = {}; TS.log = [turnName(TS.turn) + ": turn begins"].concat(TS.log || []).slice(0, 80); i = 0; L = phasesOf(TS.turn, TS.sw); resetSw(); L = phasesOf(TS.turn, TS.sw); }
   else if(i < 0){ if(TS.turn <= (scenNow().first || 1)) return; TS.turn--; TS.done = {}; L = phasesOf(TS.turn, TS.sw); i = L.length - 1; }
   TS.key = L[i].key; putTS();
 }
@@ -434,7 +574,11 @@ $("#bLoop").onclick = function(){ var L = phasesOf(TS.turn, TS.sw), x = L[at(L)]
 $("#bReset").onclick = function(){ sv(sopKey(), null); renderSop(); };
 $("#sGo").onchange = function(){ TS.turn = +this.value; TS.key = ""; TS.done = {}; putTS(); };
 $("#sSw").addEventListener("change", function(e){ var k = e.target.getAttribute("data-sw"); if(k){ TS.sw[k] = e.target.value; putTS(); } });
-$("#phList").addEventListener("click", function(e){ var t = e.target.closest("[data-ph]"); if(t){ TS.key = t.getAttribute("data-ph"); putTS(); window.scrollTo(0, 0); } });
+$("#phList").addEventListener("click", function(e){
+  var j = e.target.closest("[data-jump]"), t = e.target.closest("[data-ph]");
+  if(j){ OPENPH = ""; TS.key = j.getAttribute("data-jump"); putTS(); window.scrollTo(0, 0); }
+  else if(t){ var k = t.getAttribute("data-ph"); OPENPH = OPENPH === k ? "" : k; renderSop(); var n = $('#phList [data-ph="' + k + '"]'), y = n.getBoundingClientRect().top - $("header").offsetHeight; if(y < 0) window.scrollBy(0, y - 8); n.focus({ preventScroll: true }); }
+});
 $("#phaseCard").addEventListener("change", function(e){ var k = e.target.getAttribute("data-st"); if(k != null){ (TS.done[TS.key] = TS.done[TS.key] || {})[k] = e.target.checked; sv(sopKey(), TS); } });
 /* tables. An odds column is a whole number: 3 is 3:1, 1 is 1:1, -2 is 1:2 */
 function near(x){ return Math.floor(x + 0.5 + 1e-9); }
@@ -506,14 +650,20 @@ function edgeOpts(sel, from, to){ sel.innerHTML = '<option value="">not set</opt
 edgeOpts($("#cLo"), -6, 2); edgeOpts($("#cHi"), 3, 15);
 ["cA", "cD", "cS", "cR", "cLo", "cHi", "cT"].forEach(function(i){ $("#" + i).addEventListener("input", calcOdds); $("#" + i).addEventListener("change", calcOdds); });
 ["bA", "bR", "bT", "bN"].forEach(function(i){ $("#" + i).addEventListener("input", calcBar); $("#" + i).addEventListener("change", calcBar); });
-$("#cRoll").onclick = function(){ $("#cR").value = roll(2); calcOdds(); }; $("#bRoll").onclick = function(){ var T = tbl("barrage"); $("#bR").value = roll(T && T.dice === 1 ? 1 : 2); calcBar(); };
+$("#cRoll").onclick = function(){ $("#cR").value = roll(2); calcOdds();  var l = $$("#cOut .res"); logIt("combat" + (l.length > 1 ? " at " + l[0].textContent + ", " + l[1].textContent : ", rolled " + $("#cR").value)); }; $("#bRoll").onclick = function(){ var T = tbl("barrage"); $("#bR").value = roll(T && T.dice === 1 ? 1 : 2); calcBar();  var l = $$("#bOut .res"); logIt("barrage" + (l.length > 1 ? " on " + l[0].textContent + ", " + l[1].textContent : ", rolled " + $("#bR").value)); };
 function renderTables(){
-  var T = D.tables[IP.mod] || [], L = tbls("crt"), sc = scenNow(), pg = D.charts[IP.mod] || [];
+  var T = D.tables[IP.mod] || [], L = tbls("crt"), sc = scenNow();
   var key = IP.mod + IP.scen; if($("#cT").getAttribute("data-k") !== key){ $("#cT").setAttribute("data-k", key);
     $("#cT").innerHTML = L.map(function(t){ return '<option value="' + t.id + '"' + (t.era && (sc.title || "").indexOf("(" + t.era) > -1 ? " selected" : "") + ">" + esc(t.name) + "</option>"; }).join(""); }
   $("#cTabRow").style.display = L.length > 1 ? "" : "none";
-  $("#chCard").hidden = !pg.length;
-  $("#gCharts").innerHTML = pg.map(function(p){ return '<figure data-img="charts/' + p.f + '.webp" data-t="' + esc(MOD[IP.mod].name + ": " + p.t) + '" tabindex="0" role="button"><img loading="lazy" src="charts/' + p.f + '.webp" alt=""><figcaption>' + esc(p.t) + (p.n ? '<br><b>' + esc(p.n) + "</b>" : "") + "</figcaption></figure>"; }).join("");
+  var K = D.rating[IP.mod]; $("#kCard").hidden = !K;
+  if(K && $("#kCard").getAttribute("data-k") !== IP.mod){
+    $("#kCard").setAttribute("data-k", IP.mod); $("#kH").textContent = K.under ? "Barrage" : "Barrage and Kill Roll"; $("#kInfo").innerHTML = "One die against the firer's rating. " + esc(K.note) + " " + cite(K.src);
+    $("#kY").innerHTML = K.types.map(function(t, i){ return '<option value="' + i + '">' + esc(t[0]) + "</option>"; }).join(""); $("#kT").innerHTML = K.terr.map(function(t, i){ return '<option value="' + i + '">' + esc(t[0]) + "</option>"; }).join("");
+    $("#kSL").style.display = K.single ? "" : "none"; $("#kSL span").textContent = K.na || ""; $("#kS").checked = false; $("#kOL").style.display = K.over ? "" : "none"; $("#kKL").style.display = K.under ? "none" : ""; $("#kOut").innerHTML = "";
+    ["#kR", "#kO", "#kD", "#kK"].forEach(function(q){ $(q).value = ""; });
+  }
+  renderCharts();
   var crt = tbl("crt"), bar = tbl("barrage");
   $("#cInfo").innerHTML = "Total the strengths after terrain and supply. SCS uses normal rounding, so 5 to 2 is 3:1 and 3 to 4 is 1:1 " + cite("S:7.4") + "." + (crt ? " This one reads " + esc(MOD[IP.mod].name) + "'s own Combat Table." : " Read the result on your game's own Combat Results Table" + (/^(CRU|GAZ)$/.test(IP.mod) ? ", which is on the map, not in the rulebook." : "."));
   $("#cEdges").hidden = !!crt; $("#cRollRow").hidden = !crt; $("#bCard").hidden = !bar;
@@ -572,15 +722,37 @@ $("#lbB").addEventListener("dblclick", function(e){ vwZoom(VW.z == null ? 2 : 1.
   b.addEventListener("pointerup", up); b.addEventListener("pointercancel", up);
   if(window.ResizeObserver) new ResizeObserver(function(){ if(VW.z == null) vwApply(); }).observe(b);
 })();
-$("#gCharts").addEventListener("click", function(e){ var f = e.target.closest("[data-img]"); if(f) openViewer(f.getAttribute("data-img"), f.getAttribute("data-t")); });
-document.addEventListener("keydown", function(e){ if(e.key === "Escape") $("#lb").classList.remove("on"); });
+function renderCharts(){
+  var all = $("#chAll").checked;
+  $("#chBody").innerHTML = D.mods.filter(function(m){ return all || m.id === IP.mod; }).map(function(m){ var l = D.charts[m.id] || [];
+    return '<div class="card"><h2>' + esc(m.name) + "</h2>" + (l.length ? '<div class="charts">' + l.map(function(p){ return '<figure data-img="charts/' + p.f + '.webp" data-t="' + esc(m.name + ": " + p.t) + '" tabindex="0" role="button"><img loading="lazy" src="charts/' + p.f + '.webp" alt=""><figcaption>' + esc(p.t) + (p.n ? "<br><b>" + esc(p.n) + "</b>" : "") + "</figcaption></figure>"; }).join("") + "</div>" : '<p class="small muted">This game prints its charts on the map, and nobody has scanned them for the desk yet.</p>') + "</div>"; }).join("");
+}
+$("#chAll").onchange = renderCharts;
+/* barrage by rating: one die against the rating, one to kill a step */
+function calcKill(){
+  var K = D.rating[IP.mod], out = $("#kOut"), R = num("#kR"); if(!K) return; if(isNaN(R)){ out.innerHTML = ""; return; }
+  var y = K.types[+$("#kY").value || 0], t = K.terr[+$("#kT").value || 0], over = K.over ? Math.max(0, num("#kO") || 0) : 0, single = K.single && $("#kS").checked;
+  var m = (y[3] ? t[2] : t[1]) - (K.overDG ? over : 0), km = t[3] + over - (single ? 1 : 0), D1 = num("#kD"), K1 = num("#kK"), sg = function(n){ return n ? " (" + (n > 0 ? "+" : "") + n + ")" : ""; };
+  var hits = [1, 2, 3, 4, 5, 6].filter(function(v){ return K.one && v === 1 || !(K.six && v === 6) && v + m <= R; }), need = y[1] - km;
+  var say = function(a){ return a.length === 0 ? "nothing" : a.length === 1 ? "a " + a[0] : a[0] + "-" + a[a.length - 1]; };
+  var h = "<p>" + (K.unit ? "Each unit is" : "The hex is") + ' DG on <span class="res">' + say(hits) + "</span>" + sg(m) + ".";
+  if(K.under) h += " It also loses a step on " + say([1, 2, 3, 4, 5, 6].filter(function(v){ return v + m <= R - K.under; })) + ", unit picked by " + y[2] + ".</p>";
+  else h += " Then roll to kill" + (K.per ? " for " + K.per : K.unit ? " for that unit" : "") + ": one step on " + say([1, 2, 3, 4, 5, 6].filter(function(v){ return v >= need; })) + sg(km) + (K.per || K.unit ? "" : ", unit picked by " + y[2]) + ".</p>";
+  if(D1 >= 1 && D1 <= 6){ var dg = hits.indexOf(D1) > -1, loss = K.under ? D1 + m <= R - K.under : dg && K1 >= need;
+    h += '<p><span class="res">' + D1 + (K.under || !dg || !K1 ? "" : ", then " + K1) + "</span> " + (!dg ? "Miss, no effect." : loss ? "DG and one step lost." : K.under || K1 ? "DG, no step lost." : "DG. Now the Kill Roll.") + "</p>"; }
+  out.innerHTML = h;
+}
+["kR", "kY", "kT", "kS", "kO", "kD", "kK"].forEach(function(i){ $("#" + i).addEventListener("input", calcKill); $("#" + i).addEventListener("change", calcKill); });
+$("#kRoll").onclick = function(){ var K = D.rating[IP.mod]; $("#kD").value = roll(1); $("#kK").value = K.under ? "" : d6(); calcKill(); var l = $$("#kOut p"); logIt("barrage, " + (l.length ? l[l.length - 1].textContent : "rolled " + $("#kD").value)); };
+$("#chBody").addEventListener("click", function(e){ var f = e.target.closest("[data-img]"); if(f) openViewer(f.getAttribute("data-img"), f.getAttribute("data-t")); });
+document.addEventListener("keydown", function(e){ if(e.key === "Escape"){ $("#lb").classList.remove("on"); shutDrawer(); } });
 /* dice */
 var $d1 = $("#d1"), $d2 = $("#d2");
 function d6(){ return 1 + Math.floor(Math.random() * 6); }
 function roll(n){ var a = d6(), b = n === 2 ? d6() : null; $d1.textContent = a; $d2.textContent = b == null ? "–" : b; $("#dsum").textContent = b == null ? "" : "= " + (a + b); $("#tRes").textContent = b == null ? a : a + " + " + b + " = " + (a + b); return a + (b || 0); }
 $("#roll1").onclick = $("#tD6").onclick = function(){ roll(1); }; $("#roll2").onclick = $("#tD66").onclick = function(){ roll(2); };
 /* search / library */
-function tokens(q){ return String(q).toLowerCase().split(/[^a-z0-9.]+/).filter(function(t){ return t.length > 1; }); }
+function tokens(q){ return String(q).toLowerCase().split(/[^a-z0-9.]+/).filter(function(t){ return t.length > 1 && !/^(the|an|of|to|in|on|is|are|does|do|can|how|what|when|which|for|with|and|or|if|it|at|by|be|may|this|that|from|my|you|scs)$/.test(t); }); }
 function score(c, toks, qref){
   var s = 0, ref = c.ref.toLowerCase(), title = c.title.toLowerCase(), body = c.body.toLowerCase();
   if(qref && (ref === qref || ref.replace(/^\w+ /, "") === qref)) s += 50;
@@ -588,41 +760,134 @@ function score(c, toks, qref){
   return s > 0 ? s + RANK[c.layer] * 0.3 : 0;
 }
 function search(q, all, n){ var toks = tokens(q), qref = String(q).toLowerCase().trim(); return C.filter(function(c){ return all || inPlay(c); }).map(function(c){ return { c: c, s: score(c, toks, qref) }; }).filter(function(x){ return x.s > 0; }).sort(function(a, b){ return b.s - a.s; }).slice(0, n || 30); }
+var QL = ld("qlayers", { core: true, mod: true, mopt: true, scen: true, errata: true, chart: true, notes: false });
 function renderRules(){
   var q = $("#q").value.trim();
-  if(q){ var rs = search(q, $("#qAll").checked, 40); $("#qRes").innerHTML = rs.length ? '<div class="cardlist">' + rs.map(function(x){ return link(x.c).replace('<span class="n">', "<span class=\"n\">" + tag(x.c).replace(/<[^>]+>/g, "").slice(0, 0)); }).join("") + "</div>" : '<span class="small muted">Nothing found.</span>'; } else $("#qRes").innerHTML = "";
-  var series = C.filter(function(c){ return c.layer === "core"; });
-  var html = '<details class="card" open><summary><b>SCS Series Rules (v18)</b> <span class="pill">' + series.length + '</span></summary><div class="cardlist">' + series.map(link).join("") + "</div></details>";
-  var ser = C.filter(function(c){ return !c.mod && c.layer === "notes"; });
-  if(ser.length) html += '<details class="card"><summary><b>Series errata</b></summary><div class="cardlist">' + ser.map(link).join("") + "</div></details>";
-  D.mods.forEach(function(m){ var l = C.filter(function(c){ return c.mod && c.mod[0] === m.id; }); html += '<details class="card"' + (m.id === IP.mod ? " open" : "") + "><summary><b>" + esc(m.name) + '</b> <span class="pill">' + l.length + " sections</span></summary><div class=\"cardlist\">" + l.map(link).join("") + "</div></details>"; });
+  $("#qLayers").innerHTML = Object.keys(QL).map(function(k){ return '<button type="button" class="pillbtn" aria-pressed="' + !!QL[k] + '" data-ql="' + k + '">' + LAYER[k] + "</button>"; }).join("");
+  if(q){
+    var rs = search(q, $("#qAll").checked, 400).filter(function(x){ return QL[x.c.layer]; }).slice(0, 40), toks = tokens(q), hs = houseOn().filter(function(h){ var t = (h.title + " " + h.text + " " + h.changes).toLowerCase(); return toks.some(function(k){ return t.indexOf(k) > -1; }); });
+    $("#qRes").innerHTML = hs.map(houseBox).join("") + (rs.length ? '<div class="cardlist">' + rs.map(function(x){ var c = x.c; return '<a data-id="' + esc(c.id) + '"><span>' + tag(c) + "<b>" + esc(numOf(c)) + " " + esc(c.title) + "</b>" + (inPlay(c) ? "" : ' <span class="pill">not in play</span>') + "<small>" + esc(snip(c.body, 180)) + "</small></span></a>"; }).join("") + "</div>" : hs.length ? "" : '<span class="small muted">Nothing found. Turn on more layers, or include rules not in play.</span>');
+  } else $("#qRes").innerHTML = "";
+  var toc = function(l){ return '<div class="cardlist">' + l.map(function(c){ return /\d[a-z]$/.test(numOf(c)) ? link(c).replace("<a ", '<a class="sub" ') : link(c); }).join("") + "</div>"; }, fold = function(t, l, open){ return l.length ? '<details class="card"' + (open ? " open" : "") + "><summary><b>" + esc(t) + '</b> <span class="pill">' + l.length + "</span></summary>" + toc(l) + "</details>" : ""; };
+  var html = "", chap = {}; C.forEach(function(c){ if(c.layer === "core"){ var k = parseInt(c.ref, 10) || 1; (chap[k] = chap[k] || []).push(c); } });
+  D.mods.filter(function(m){ return m.id === IP.mod; }).concat(D.mods.filter(function(m){ return m.id !== IP.mod; })).forEach(function(m, i){
+    var l = C.filter(function(c){ return c.mod && c.mod[0] === m.id; }), pick = function(re){ return l.filter(function(c){ return re.test(c.layer); }); };
+    if(i === 0) html += fold(m.name + ": game rules", pick(/^mod$/), true) + fold(m.name + ": optional rules", pick(/^mopt$/)) + fold(m.name + ": scenarios", pick(/^scen$/)) + fold(m.name + ": errata, notes and chart text", pick(/^(errata|notes|chart)$/)) + '<div class="rh">Series rules (v18)</div>' + Object.keys(chap).map(function(k){ return fold(k + ".0 " + D.fam["S:" + k], chap[k]); }).join("") + fold("Series errata", C.filter(function(c){ return !c.mod && c.layer === "notes"; })) + '<div class="rh">Other games</div>';
+    else html += fold(m.name, l);
+  });
   $("#browse").innerHTML = html;
 }
+$("#qLayers").addEventListener("click", function(e){ var k = e.target.getAttribute("data-ql"); if(k){ QL[k] = !QL[k]; sv("qlayers", QL); renderRules(); } });
 $("#q").oninput = $("#qAll").onchange = renderRules;
 /* ask */
 var CHAT = [], sample = null, busy = false;
 function apiKey(){ try{ return localStorage.getItem("scsra:apikey") || localStorage.getItem("gtsra:apikey") || localStorage.getItem("ocsra:apikey") || localStorage.getItem("bcsra:apikey") || ""; }catch(e){ return ""; } }
-function ctxFor(q){ var rs = search(q, false, 8); return rs.map(function(x){ return "[" + x.c.ref + "] " + LAYER[x.c.layer] + " - " + x.c.title + "\n" + x.c.body.slice(0, 1800); }).join("\n\n---\n\n"); }
-function drawThread(){ $("#askThread").innerHTML = CHAT.map(function(m){ return m.role === "user" ? '<div class="qq">' + esc(m.content) + "</div>" : '<div class="aa' + (m.err ? " err" : "") + '"><div class="body">' + (m.content ? esc(m.content) : "Checking the rules…") + "</div></div>"; }).join(""); }
-function renderAsk(){ $("#askInfo").innerHTML = "Answers come from the rules in play: " + esc($("#srcnote").textContent.replace(/^Playing: /, "")) + '. <a class="sref" data-go-tab="inplay">Change</a>'; $("#askEx").innerHTML = ["How does supply work in " + MOD[IP.mod].name + "?", "What are the victory conditions for this scenario?", "Which series rules does " + MOD[IP.mod].name + " change?"].map(function(q){ return '<button class="pillbtn" type="button" data-q="' + esc(q) + '">' + esc(q) + "</button>"; }).join(" "); }
-function ask(q){
-  if(busy || !q.trim()) return; var key = apiKey();
-  if(!sample && !key){ CHAT.push({ role: "assistant", err: true, content: "Add your Anthropic API key under the box below first." }); drawThread(); $("#apiBox").hidden = false; $("#apiBox").open = true; return; }
-  busy = true; CHAT.push({ role: "user", content: q }); var a = { role: "assistant", content: "" }; CHAT.push(a); drawThread();
-  var sys = "You are a rules assistant for Multi-Man Publishing's Standard Combat Series. Answer ONLY from the rules text provided, citing section numbers in [brackets]. Layers by precedence: scenario, errata, game exclusive rules, optional rules, series rules. If the text does not answer it, say so. Playing: " + $("#srcnote").textContent;
-  var prompt = "RULES IN PLAY (excerpts):\n\n" + ctxFor(q) + "\n\nQUESTION: " + q;
-  var run = sample ? sample(sys + "\n\n" + prompt).then(function(r){ return r.text || r; }) : fetch("https://api.anthropic.com/v1/messages", { method: "POST", headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" }, body: JSON.stringify({ model: $("#apiModel").value || "claude-sonnet-5-5", max_tokens: 1500, system: sys, messages: [{ role: "user", content: prompt }] }) }).then(function(r){ return r.json().then(function(j){ if(!r.ok) throw new Error((j.error && j.error.message) || "HTTP " + r.status); return (j.content || []).map(function(c){ return c.text || ""; }).join(""); }); });
-  run.then(function(t){ a.content = t; }).catch(function(e){ a.err = true; a.content = "Could not get an answer: " + (e && e.message || e); }).then(function(){ busy = false; drawThread(); });
+function renderAsk(){
+  $("#askInfo").innerHTML = "Answers come only from the rules in play: " + esc($("#srcnote").textContent.replace(/^Playing: /, "")) + '. <a class="sref" data-go-tab="inplay">Change</a>';
+  $("#askEx").innerHTML = ["How does supply work in " + MOD[IP.mod].name + "?", "What are the victory conditions for this scenario?", "Can a unit overrun out of an EZOC?"].map(function(q){ return '<button class="pillbtn" type="button" data-q="' + esc(q) + '">' + esc(q) + "</button>"; }).join(" ");
 }
-$("#askF").onsubmit = function(e){ e.preventDefault(); var q = $("#askQ").value; $("#askQ").value = ""; ask(q); };
+function md(t){
+  var lines = String(t).split(/\n/), out = [], inL = false;
+  lines.forEach(function(l){
+    var m = l.match(/^\s*[-*•]\s+(.*)$/);
+    var fmt = function(s){ return s.replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/(^|[^*])\*([^*]+)\*/g, "$1<i>$2</i>"); };
+    if(m){ if(!inL){ out.push("<ul>"); inL = true; } out.push("<li>" + fmt(m[1]) + "</li>"); return; }
+    if(inL){ out.push("</ul>"); inL = false; }
+    if(l.trim()) out.push("<p>" + fmt(l.replace(/^#+\s*/, "")) + "</p>");
+  });
+  if(inL) out.push("</ul>");
+  return out.join("");
+}
+function answerHtml(text){
+  var keep = [], t = esc(String(text)).replace(/\[([^\]\n]{1,80})\]/g, function(m, inner){
+    var any = false, out = inner.split(/\s*[;,]\s*/).map(function(p){ if(!resolve(p).length) return p; any = true; return chip(p, p); });
+    if(!any) return m; keep.push(out.join(" ")); return "\u0001" + (keep.length - 1) + "\u0001"; });
+  return md(t).replace(/\u0001(\d+)\u0001/g, function(m, i){ return keep[+i]; });
+}
+function drawThread(){
+  var t = $("#askThread"); if(!t) return;
+  t.innerHTML = CHAT.map(function(m){
+    if(m.role === "user") return '<div class="qq">' + esc(m.content) + "</div>";
+    return '<div class="aa rt' + (m.err ? " err" : "") + '">' + (m.content ? answerHtml(m.content) : '<p class="muted">Checking the rules…</p>') +
+      (m.used && m.used.length ? '<p class="small muted">Looked up: ' + m.used.slice(0, 16).map(function(r){ return chip(r); }).join(" ") + "</p>" : "") + "</div>";
+  }).join("");
+}
+function ruleObj(cite, n){
+  var l = resolve(cite); if(!l.length) return { cite: cite, note: "No such rule. Try search_rules." };
+  var on = l.filter(inPlay), c = on[0]; if(!c) return { cite: l[0].ref, note: "Not in play: " + whyNot(l[0]) + "." };
+  var also = []; on.forEach(function(x){ namedBy(x).forEach(function(t){ also.push(t.label + ": " + snip(t.text, 400)); }); });
+  return { cite: c.layer === "core" ? "SCS " + c.ref : c.ref, title: c.title, layer: LAYER[c.layer] + (c.mod ? " (" + MOD[c.mod[0]].name + ")" : ""), text: on.map(function(x){ return (on.length > 1 ? x.ref + " " + x.title + ": " : "") + x.body; }).join("\n\n").slice(0, n), also_see: also.length ? also.slice(0, 6) : undefined };
+}
+function searchInPlay(q, n){
+  var seen = {}, refs = [], toks = tokens(q); search(q, false, 60).forEach(function(x){ var r = x.c.layer === "core" ? "SCS " + x.c.ref : x.c.ref; if(refs.length < n && !seen[r]){ seen[r] = 1; refs.push(r); } });
+  return { your_rules: houseOn().filter(function(h){ var t = (h.title + " " + h.text + " " + h.changes).toLowerCase(); return toks.some(function(k){ return t.indexOf(k) > -1; }); }).map(function(h){ return { title: h.title, changes: h.changes, text: h.text }; }), rules: refs.map(function(r){ return ruleObj(r, 1600); }) };
+}
+function directSample(msgs, opts){
+  var key = apiKey(); if(!key) return Promise.reject({ code: "no_key", message: "Add your Anthropic API key below first." });
+  var model = $("#apiModel").value || "claude-sonnet-5-6";
+  var tools = opts.tools.map(function(t){ return { name: t.name, description: t.description, input_schema: t.inputSchema }; });
+  var convo = msgs.map(function(m){ return { role: m.role, content: m.content }; }), text = "", rounds = 0;
+  function call(){
+    return fetch("https://api.anthropic.com/v1/messages", { method: "POST",
+      headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" },
+      body: JSON.stringify({ model: model, max_tokens: 2000, tools: tools, messages: convo }) })
+    .then(function(r){ return r.json().then(function(j){ if(!r.ok) throw { code: r.status === 429 ? "rate_limited" : "api", message: (j.error && j.error.message) || ("HTTP " + r.status) }; return j; }); })
+    .then(function(j){
+      var parts = j.content || [], uses = parts.filter(function(c){ return c.type === "tool_use"; });
+      text = parts.filter(function(c){ return c.type === "text"; }).map(function(c){ return c.text; }).join("\n").trim() || text;
+      if(j.stop_reason !== "tool_use" || !uses.length || ++rounds > 8){ return { text: text }; }
+      if(text && opts.onText) opts.onText({ text: text });
+      convo.push({ role: "assistant", content: parts });
+      convo.push({ role: "user", content: uses.map(function(u){
+        var t = opts.tools.filter(function(x){ return x.name === u.name; })[0], out;
+        try{ out = t ? t.execute(u.input || {}) : { error: "unknown tool" }; }catch(e){ out = { error: String(e && e.message || e) }; }
+        return { type: "tool_result", tool_use_id: u.id, content: JSON.stringify(out) };
+      }) });
+      return call();
+    });
+  }
+  return call();
+}
+function ask(){
+  var q = $("#askQ").value.trim(); if(!q || busy) return;
+  if(!sample && !apiKey()){ $("#askNote").textContent = "Add your Anthropic API key below to use Ask here. The Rules library works without it."; $("#apiBox").hidden = false; $("#apiBox").open = true; return; }
+  busy = true; $("#askB").disabled = true; $("#askQ").value = "";
+  CHAT.push({ role: "user", content: q }); var ans = { role: "assistant", content: "", used: [] }; CHAT.push(ans); drawThread();
+  loadTS(); var L = phasesOf(TS.turn, TS.sw), x = L[at(L)], m = MOD[IP.mod], sc = scenNow(), o = D.opts.filter(function(y){ return y.mod === IP.mod && IP.opts[y.id]; }), hs = houseOn();
+  var brief = "You are the rules referee for The Gamers' Standard Combat Series (SCS), series rules v18.\nRules in play, highest precedence first:\n" +
+    "1. The player's own rules (" + hs.length + ")" + (hs.length ? ":\n" + hs.map(function(h){ return "   - " + h.title + (h.changes ? " (changes " + h.changes + ")" : "") + ": " + h.text; }).join("\n") : "") + "\n2. Scenario: " + (sc.title || "none picked") + "\n3. Errata: " + (IP.errata ? "on" : "switched off") +
+    "\n4. Game rules: " + m.name + " (cite as " + m.id + " x.y). Optional rules on: " + (o.length ? o.map(function(y){ return y.label + " (" + y.ref + ")"; }).join("; ") : "none") + "\n5. Series rules (cite as SCS x.y).\nTurn tracker: turn " + turnName(TS.turn) + ", " + x.name + ", " + x.p.n + " phase.\n" +
+    "Answer ONLY from rules your tools return. Search first, search again with other words or numbers if needed, and use get_rule for full text. Higher layers beat lower ones: when a game rule changes a series rule, say so and cite both.\n" +
+    "Cite each rule in square brackets with its exact cite, e.g. [SCS 7.4] or [" + m.id + " 1.8a]. If the rules in play don't settle it, say so; never invent a ruling. The text was extracted from PDFs and may have small glitches.\nFormat: the ruling in one or two sentences, then short bullets with reasoning and citations. No preamble." +
+    ($("#askGrump").checked ? "\nVoice: a cantankerous old grognard, profane and snarky, but the ruling and citations stay exact." : "");
+  var msgs = CHAT.slice(0, -1).filter(function(y){ return y.content && !y.err; }).map(function(y, i, a){ return { role: y.role, content: i === a.length - 1 ? brief + "\n\nQuestion: " + y.content : y.content }; });
+  var note = function(r){ if(r && ans.used.indexOf(r) < 0) ans.used.push(r); };
+  var tools = [
+    { name: "search_rules", description: "Search the SCS rules in play by words or rule number. Returns the player's own matching rules and up to 8 rules with cite, layer, text and also_see (errata or higher rules on the same point).", inputSchema: { type: "object", properties: { query: { type: "string" } }, required: ["query"] },
+      execute: function(a){ var r = searchInPlay(a.query, 8); r.rules.forEach(function(y){ if(!y.note) note(y.cite); }); return r; } },
+    { name: "get_rule", description: "Full text of one rule by its cite, e.g. SCS 7.4 or " + m.id + " 1.8. Says so if the rule is not in play.", inputSchema: { type: "object", properties: { cite: { type: "string" } }, required: ["cite"] },
+      execute: function(a){ var r = ruleObj(String(a.cite || "").trim(), 6000); if(!r.note) note(r.cite); return r; } }
+  ];
+  (sample || directSample)(msgs, { tools: tools, cache: false, modelTier: "default", onText: function(y){ ans.content = y.text; drawThread(); } })
+    .then(function(r){ ans.content = r.text || ans.content || "No answer came back."; })
+    .catch(function(e){ ans.err = true; ans.content = e && e.code === "rate_limited" ? "Too many questions too fast. Give it a minute." : e && e.code === "not_granted" ? "Ask needs your OK to use Claude in this page." : "That failed: " + ((e && e.message) || "unknown error"); })
+    .then(function(){ busy = false; $("#askB").disabled = false; drawThread(); });
+}
+$("#askF").addEventListener("submit", function(e){ e.preventDefault(); ask(); });
+$("#askQ").addEventListener("keydown", function(e){ if(e.key === "Enter" && (e.metaKey || e.ctrlKey)) ask(); });
 $("#askClr").onclick = function(){ CHAT = []; drawThread(); };
-$("#askEx").addEventListener("click", function(e){ var q = e.target.getAttribute("data-q"); if(q) ask(q); });
-$("#apiSave").onclick = function(){ try{ localStorage.setItem("scsra:apikey", $("#apiKey").value.trim()); $("#apiMsg").textContent = "Saved on this device."; }catch(e){} };
-(function(){ var k = apiKey(); if(k) $("#apiKey").value = k;
-  function noClaude(){ $("#apiBox").hidden = false; $("#askNote").textContent = apiKey() ? "Using your Anthropic API key." : "Not inside the Claude app: add an API key below to use Ask."; }
-  try{ if(window.claude && window.claude.use) window.claude.use("sample").then(function(s){ sample = s; if(s) $("#askNote").textContent = ""; else noClaude(); }).catch(noClaude); else noClaude(); }catch(e){ noClaude(); } })();
+$("#askGrump").checked = ld("grump", true); $("#askGrump").onchange = function(){ sv("grump", this.checked); };
+$("#askEx").addEventListener("click", function(e){ var b = e.target.closest("[data-q]"); if(b){ $("#askQ").value = b.getAttribute("data-q"); $("#askQ").focus(); } });
+$("#apiKey").value = apiKey(); $("#apiModel").value = ld("apimodel", "claude-sonnet-5-6"); if(!$("#apiModel").value) $("#apiModel").selectedIndex = 0;
+$("#apiSave").onclick = function(){ var k = $("#apiKey").value.trim(); try{ localStorage.setItem("scsra:apikey", k); }catch(e){} sv("apimodel", $("#apiModel").value); $("#apiMsg").textContent = k ? "Saved on this device." : "Key removed."; $("#askNote").textContent = ""; };
+(function(){
+  function noClaude(){ $("#apiBox").hidden = false; $("#askNote").textContent = apiKey() ? "" : "Ask needs your Anthropic API key here (see below). The Rules library works without it."; }
+  var tries = 0; (function hook(){
+    if(window.claude && typeof window.claude.use === "function") window.claude.use("sample").then(function(x){ sample = x; if(x) $("#askNote").textContent = ""; else noClaude(); }).catch(noClaude);
+    else if(++tries < 12) setTimeout(hook, 250); else noClaude(); })();
+})();
 /* tabs */
-var TABS = ["inplay", "pregame", "sop", "tables", "ask", "rules"], cur = ld("tab", "inplay");
+var TABS = ["inplay", "pregame", "sop", "tables", "ask", "rules", "charts"], cur = ld("tab", "inplay");
 function tab(t){ cur = t; sv("tab", t); TABS.forEach(function(x){ $("#p-" + x).hidden = x !== t; }); $$("#tabs .tabbtn").forEach(function(b){ b.setAttribute("aria-selected", b.getAttribute("data-t") === t ? "true" : "false"); }); window.scrollTo(0, 0); }
 $("#tabs").addEventListener("click", function(e){ var t = e.target.getAttribute("data-t"); if(t) tab(t); });
 function renderAll(){ fillHeader(); renderInPlay(); renderPre(); renderSop(); renderTables(); renderAsk(); renderRules(); }
@@ -633,7 +898,7 @@ if("serviceWorker" in navigator){ var __hadSW = !!navigator.serviceWorker.contro
 </script>
 <!-- clear.js: Clear all button -->
 <script>
-window.CLEAR_CFG = {"p-tables": {"outs": ["#cOut", "#bOut"], "dash": ["#tRes"]}};
+window.CLEAR_CFG = {"p-tables": {"outs": ["#cOut", "#bOut", "#kOut"], "dash": ["#tRes"]}};
 /* Clear all button for calculator tabs. Shared by every Rules Desk: keep this block the same everywhere, only CLEAR_CFG differs per desk.
    CLEAR_CFG = {"<panel id>": {
      redraw: selector of a control that redraws the form when clicked (wipes old results before clearing),

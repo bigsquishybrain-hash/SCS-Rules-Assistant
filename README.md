@@ -12,3 +12,5 @@ Text is extracted automatically from the PDFs; the PDFs are the authority. To re
 Rules marked as a summary were condensed from MMP's posted rulebooks because the extraction missed them. Combat and barrage tables are typed in `tools/tables.py` and `tools/extras.py` from each rulebook's chart page, with errata applied. `python3 tools/build_charts.py <pdf-folder>` makes the pictures in `charts/`. Crusader and Gazala print their tables on the map, so they have none here.
 
 The Tables tab has a **Clear all** button. Its code is the `clear.js` block at the end of the template, shared with the other Rules Desks; only `CLEAR_CFG` differs.
+
+`tools/phase_rules.py` says which rules show under each turn phase, which optional rules get a switch, and the easy-to-forget reminders. The barrage and Kill Roll numbers per game are `RATING` in `tools/extras.py`.
