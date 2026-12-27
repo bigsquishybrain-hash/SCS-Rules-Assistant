@@ -1,4 +1,4 @@
-const VERSION = "scs-rules-v2026.12.27.3";
+const VERSION = "scs-rules-v2026.12.27.4";
 const CHARTS = ["charts/af2-16.webp", "charts/afb-8.webp", "charts/ard-1.webp", "charts/ard-2.webp", "charts/bas-16.webp", "charts/dod-52.webp", "charts/dod-tec.webp", "charts/fj-1.webp", "charts/fj-2.webp", "charts/hoc-16.webp", "charts/ic-1.webp", "charts/ic-2.webp", "charts/ic-50.webp", "charts/ic-51.webp", "charts/ins-20.webp", "charts/ins-pa1.webp", "charts/ins-pa2.webp", "charts/ins-pa3.webp", "charts/ins-pa4.webp", "charts/ins-tec.webp", "charts/k44-8.webp", "charts/na-28.webp", "charts/opm-23.webp", "charts/opm-24.webp", "charts/pb-12.webp", "charts/rom-16.webp", "charts/ros-8.webp", "charts/sp2-1.webp", "charts/sp2-2.webp", "charts/yk-16.webp"];
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png"].concat(CHARTS);
 self.addEventListener("install", e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });

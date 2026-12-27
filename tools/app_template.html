@@ -178,11 +178,11 @@ textarea.ask{width:100%;min-height:90px;resize:vertical}
 input[type=text],input[type=number],input[type=search],select,textarea{font:inherit;font-size:.9rem;padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--ink)}
 .tabbtn{font:inherit;font-size:.85rem;padding:8px 13px;border:0;border-bottom:3px solid transparent;background:none;color:var(--muted);cursor:pointer;white-space:nowrap}
 .tabbtn[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent);font-weight:700}
-.ph{display:flex;gap:8px;align-items:center;padding:6px 8px;border-radius:7px;border:1px solid var(--line);margin:4px 0;background:var(--surface)}
-.ph.cur{border-color:var(--accent);background:var(--well);font-weight:700}
-.phw{margin:4px 0}.phw .ph{margin:0;width:100%;font:inherit;font-size:.9rem;color:var(--ink);text-align:left;cursor:pointer}.phw .ph span:first-child{flex:1}.phw .ph::after{content:"\25B8";color:var(--muted)}
-.phw.open .ph{border-color:var(--accent);border-radius:7px 7px 0 0}.phw.open .ph::after{content:"\25BE"}
-.phbox{border:1px solid var(--accent);border-top:0;border-radius:0 0 7px 7px;padding:10px 12px;background:var(--surface)}
+.phrow{display:flex;flex-wrap:wrap;gap:6px}
+@media (max-width:640px){.phrow{flex-wrap:nowrap;overflow-x:auto;margin:0 -14px;padding:2px 14px 6px;scrollbar-width:thin}.phrow .ph{flex:none;white-space:nowrap}}
+.ph{display:inline-flex;gap:6px;align-items:center;min-height:40px;padding:6px 11px;border-radius:8px;border:1px solid var(--line);background:var(--well);color:var(--ink);font:inherit;font-size:.86rem;line-height:1.2;text-align:left;cursor:pointer}
+.ph:hover{border-color:var(--accent)}.ph.past{color:var(--muted)}.ph.view{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.ph.cur{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}.ph.cur.view{box-shadow:none}
 .fam{border:1px solid var(--line);border-radius:8px;margin:6px 0;background:var(--surface)}
 .fam>summary{cursor:pointer;list-style:none;display:flex;gap:8px;align-items:baseline;padding:8px 10px;font-weight:600;font-size:.9rem}.fam>summary::-webkit-details-marker{display:none}
 .fam>summary::before{content:"\25B8";color:var(--muted)}.fam[open]>summary::before{content:"\25BE"}.fam>summary .n{color:var(--accent);flex:none}.fam>summary .t{flex:1;min-width:0}
@@ -193,8 +193,6 @@ input[type=text],input[type=number],input[type=search],select,textarea{font:inhe
 .res{font-size:1.1rem;font-weight:700;padding:8px 12px;border-radius:8px;background:var(--hit);color:var(--hit-ink);display:inline-block}
 .sopbar{display:flex;gap:28px;flex-wrap:wrap}
 #sSw:not(:empty){margin-top:10px}#sSw label{display:inline-flex;gap:6px;align-items:center}
-button.ph{width:100%;font:inherit;font-size:.92rem;color:inherit;text-align:left;cursor:pointer;justify-content:space-between}
-button.ph:hover{border-color:var(--accent)}.ph.cur{font-weight:700}.ph.past{color:var(--muted)}
 .phb{font-weight:700;margin:14px 0 4px}.phb:first-child{margin-top:4px}
 .charts figure{cursor:pointer}.stepr{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line)}
 .stepr:first-of-type{margin-top:10px}.stepr label{display:flex;gap:9px;align-items:flex-start;cursor:pointer}.stepr input{width:17px;height:17px;margin:3px 0 0;flex:none}
@@ -239,8 +237,8 @@ tbody th{text-align:left;font-weight:600}td.colhit{background:var(--well)}td.hit
     <div id="sWarn"></div>
     <div class="row" style="margin-top:10px"><button class="btn" id="bPrev" type="button">&larr; Back</button><button class="btn primary" id="bNext" type="button">Next &rarr;</button><button class="btn" id="bLoop" type="button" hidden></button><span class="spacer"></span><label class="small muted">Go to turn <select id="sGo" aria-label="Go to turn"></select></label><button class="btn sm" id="bReset" type="button">Start over</button></div>
   </div>
-  <div class="card" id="phaseCard"></div>
-  <div class="card"><h2>This turn, in order</h2><p class="small muted">Tap a phase to open its rules underneath. Your place in the turn doesn't move.</p><p class="small muted" id="sNote"></p><div id="phList"></div></div>
+  <div class="card"><h2>This turn, in order</h2><div id="phList"></div><p class="small muted" style="margin:12px 0 0">The filled button is the phase you're in. Tap any other to read its rules below without losing your place. <span id="sNote"></span></p></div>
+  <div class="card" id="phaseCard" aria-live="polite"></div>
   <div class="card"><h2>Log</h2><div class="log" id="sopLog"></div></div>
 </section>
 <section class="panel" id="p-tables" hidden>
@@ -385,7 +383,7 @@ function fillHeader(){
   $("#appVer").textContent = "v" + D.version;
 }
 $("#modSel").onchange = function(){ IP.mod = this.value; IP.scen = ""; IP.opts = {}; OPENPH = ""; CHAT = []; drawThread(); save(); renderAll(); };
-$("#hdrScen").onchange = function(){ IP.scen = this.value; save(); renderAll(); };
+$("#hdrScen").onchange = function(){ OPENPH = ""; IP.scen = this.value; save(); renderAll(); };
 $("#optList").addEventListener("change", function(e){ var o = e.target.getAttribute("data-o"); if(o){ IP.opts[o] = e.target.checked; save(); renderAll(); } });
 /* drawer */
 var STACK = [];
@@ -462,8 +460,8 @@ function renderPre(){
   $("#pgList").innerHTML = items.map(function(it, i){ return '<label class="chk" style="display:flex;gap:8px;margin:6px 0"><input type="checkbox" data-pg="' + i + '"' + (st[i] ? " checked" : "") + "> <span>" + esc(it[0]) + (it[1] ? ' <a class="sref" data-id="' + esc(it[1].id) + '">open</a>' : "") + "</span></label>"; }).join("");
 }
 $("#pgList").addEventListener("change", function(e){ var i = e.target.getAttribute("data-pg"); if(i == null) return; var k = "pg:" + IP.mod + ":" + IP.scen, st = ld(k, {}); st[i] = e.target.checked; sv(k, st); renderPre(); });
-$("#pgScen").onchange = function(){ IP.scen = this.value; save(); renderAll(); };
-$("#pgGo").onclick = function(){ sv(sopKey(), null); renderSop(); tab("sop"); };
+$("#pgScen").onchange = function(){ OPENPH = ""; IP.scen = this.value; save(); renderAll(); };
+$("#pgGo").onclick = function(){ OPENPH = ""; sv(sopKey(), null); renderSop(); tab("sop"); };
 $("#pgReset").onclick = function(){ sv("pg:" + IP.mod + ":" + IP.scen, {}); renderPre(); };
 /* turn phases: each game's own sequence, from tools/sop.py */
 var TS = null;
@@ -526,13 +524,16 @@ function renderSop(){
   var n = Math.max(last || 0, TS.turn + 6, 20), o = ""; if(last) n = Math.max(last, TS.turn);
   for(var t = sc.first || 1; t <= n; t++) o += '<option value="' + t + '"' + (t === TS.turn ? " selected" : "") + ">" + esc(turnName(t)) + "</option>";
   $("#sGo").innerHTML = o;
-  var tk = TS.done[x.key] || {};
-  $("#phaseCard").innerHTML = '<div class="row"><h2 style="margin:0">' + esc(x.p.n) + "</h2>" + (x.who ? '<span class="pill ' + sideCls(x.who) + '">' + esc(x.who) + "</span>" : "") + (x.p.opt ? '<span class="pill">' + esc(x.p.opt) + "</span>" : "") + '</div><p class="small muted" style="margin:4px 0 0">' + esc(x.name) + "</p>" +
-    x.p.do.map(function(st, k){ return '<div class="stepr"><label><input type="checkbox" data-st="' + k + '"' + (tk[k] ? " checked" : "") + "><span>" + esc(st[0]) + "</span></label>" + cite(st[1]) + "</div>"; }).join("") +
-    (/combat|barrage|strike/i.test(x.p.n) ? '<p class="small" style="margin:10px 0 0"><a class="sref" data-go-tab="tables">Open the calculators</a></p>' : "") + rulesHtml(x.p);
-  var bi = -1; $("#phList").innerHTML = L.map(function(y, k){ var h = y.bi !== bi ? '<div class="phb">' + esc(y.name) + "</div>" : ""; bi = y.bi;
-    var op = OPENPH === y.key;
-    return h + '<div class="phw' + (op ? " open" : "") + '"><button type="button" aria-expanded="' + op + '" class="ph' + (k === i ? " cur" : k < i ? " past" : "") + '" data-ph="' + y.key + '"' + (k === i ? ' aria-current="step"' : "") + "><span>" + esc(y.p.n) + "</span>" + (y.who && y.who !== y.side ? '<span class="pill ' + sideCls(y.who) + '">' + esc(y.who) + "</span>" : "") + "</button>" + (op ? '<div class="phbox">' + (k === i ? "" : '<ul class="steps small">' + y.p.do.map(function(st){ return "<li>" + esc(st[0]) + " " + cite(st[1]) + "</li>"; }).join("") + '</ul><p style="margin:10px 0 0"><button class="btn sm" type="button" data-jump="' + y.key + '">Make this the current phase</button></p>') + rulesHtml(y.p) + "</div>" : "") + "</div>"; }).join("");
+  /* v is the phase on show: the one tapped, else the one being played */
+  var v = L.filter(function(y){ return y.key === OPENPH; })[0] || x, tk = TS.done[x.key] || {};
+  $("#phaseCard").innerHTML = '<div class="row"><h2 style="margin:0">' + esc(v.p.n) + "</h2>" + (v.who ? '<span class="pill ' + sideCls(v.who) + '">' + esc(v.who) + "</span>" : "") + (v.p.opt ? '<span class="pill">' + esc(v.p.opt) + "</span>" : "") + (v === x ? '<span class="spacer"></span><button class="btn sm" type="button" data-step="-1"' + ($("#bPrev").disabled ? " disabled" : "") + '>&larr; Back</button><button class="btn sm primary" type="button" data-step="1"' + (end ? " disabled" : "") + ">Next &rarr;</button>" : "") + '</div><p class="small muted" style="margin:4px 0 0">' + esc(v.name) + "</p>" +
+    (v === x ? "" : '<div class="banner small row">You\'re still in ' + esc(x.p.n + ", " + x.name) + '. <button class="btn sm" type="button" data-jump="' + v.key + '">Make this the current phase</button><button class="btn sm" type="button" data-jump="">Back to my phase</button></div>') +
+    v.p.do.map(function(st, k){ return '<div class="stepr">' + (v === x ? '<label><input type="checkbox" data-st="' + k + '"' + (tk[k] ? " checked" : "") + "><span>" + esc(st[0]) + "</span></label>" : "<span>" + esc(st[0]) + "</span>") + cite(st[1]) + "</div>"; }).join("") +
+    (/combat|barrage|strike/i.test(v.p.n) ? '<p class="small" style="margin:10px 0 0"><a class="sref" data-go-tab="tables">Open the calculators</a></p>' : "") + rulesHtml(v.p);
+  var was = $$("#phList .phrow").map(function(n){ return n.scrollLeft; }), bi = -1; $("#phList").innerHTML = L.map(function(y, k){ var h = y.bi !== bi ? (bi < 0 ? "" : "</div>") + '<div class="phb">' + esc(y.name) + '</div><div class="phrow">' : ""; bi = y.bi;
+    return h + '<button type="button" aria-pressed="' + (y === v) + '" class="ph' + (k === i ? " cur" : k < i ? " past" : "") + (y === v ? " view" : "") + '" data-ph="' + y.key + '"' + (k === i ? ' aria-current="step"' : "") + "><span>" + esc(y.p.n) + "</span>" + (y.who && y.who !== y.side ? '<span class="pill ' + sideCls(y.who) + '">' + esc(y.who) + "</span>" : "") + "</button>"; }).join("") + "</div>";
+  /* on a phone each row scrolls sideways: keep its place, and keep the phase on show in sight */
+  $$("#phList .phrow").forEach(function(n, k){ n.scrollLeft = was[k] || 0; var b = $(".view", n); if(!b) return; var a = b.offsetLeft - n.offsetLeft; if(a - 14 < n.scrollLeft || a + b.offsetWidth + 14 > n.scrollLeft + n.clientWidth) n.scrollLeft = a - 40; });
   drawLog();
   $("#sNote").innerHTML = (sq.note ? esc(sq.note) + " " : "") + '<a class="sref" data-id="' + esc(sq.ref) + '">Whole sequence</a> · <a class="sref" data-id="S:1.0">Series version</a>';
 }
@@ -570,15 +571,14 @@ function stepSop(d){
 /* a Prepared Offensive lasts one turn; everything else stays as set */
 function resetSw(){ delete TS.sw.po; }
 $("#bNext").onclick = function(){ stepSop(1); }; $("#bPrev").onclick = function(){ stepSop(-1); };
-$("#bLoop").onclick = function(){ var L = phasesOf(TS.turn, TS.sw), x = L[at(L)]; TS.key = L.filter(function(y){ return y.bi === x.bi; })[0].key; TS.done = {}; putTS(); };
-$("#bReset").onclick = function(){ sv(sopKey(), null); renderSop(); };
-$("#sGo").onchange = function(){ TS.turn = +this.value; TS.key = ""; TS.done = {}; putTS(); };
+$("#bLoop").onclick = function(){ OPENPH = ""; var L = phasesOf(TS.turn, TS.sw), x = L[at(L)]; TS.key = L.filter(function(y){ return y.bi === x.bi; })[0].key; TS.done = {}; putTS(); };
+$("#bReset").onclick = function(){ OPENPH = ""; sv(sopKey(), null); renderSop(); };
+$("#sGo").onchange = function(){ OPENPH = ""; TS.turn = +this.value; TS.key = ""; TS.done = {}; putTS(); };
 $("#sSw").addEventListener("change", function(e){ var k = e.target.getAttribute("data-sw"); if(k){ TS.sw[k] = e.target.value; putTS(); } });
-$("#phList").addEventListener("click", function(e){
-  var j = e.target.closest("[data-jump]"), t = e.target.closest("[data-ph]");
-  if(j){ OPENPH = ""; TS.key = j.getAttribute("data-jump"); putTS(); window.scrollTo(0, 0); }
-  else if(t){ var k = t.getAttribute("data-ph"); OPENPH = OPENPH === k ? "" : k; renderSop(); var n = $('#phList [data-ph="' + k + '"]'), y = n.getBoundingClientRect().top - $("header").offsetHeight; if(y < 0) window.scrollBy(0, y - 8); n.focus({ preventScroll: true }); }
-});
+/* bring the phase card up when the buttons push its top too far down the screen */
+function showCard(){ var y = $("#phaseCard").getBoundingClientRect().top, h = $("header").offsetHeight; if(y < h || y > innerHeight * 0.6) window.scrollBy({ top: y - h - 8, behavior: "smooth" }); }
+$("#phList").addEventListener("click", function(e){ var t = e.target.closest("[data-ph]"); if(!t) return; var k = t.getAttribute("data-ph"); OPENPH = k; renderSop(); $('#phList [data-ph="' + k + '"]').focus({ preventScroll: true }); showCard(); });
+$("#phaseCard").addEventListener("click", function(e){ var d = e.target.closest("[data-step]"); if(d){ stepSop(+d.getAttribute("data-step")); showCard(); return; } var j = e.target.closest("[data-jump]"); if(!j) return; OPENPH = ""; if(j.getAttribute("data-jump")) TS.key = j.getAttribute("data-jump"); putTS(); showCard(); });
 $("#phaseCard").addEventListener("change", function(e){ var k = e.target.getAttribute("data-st"); if(k != null){ (TS.done[TS.key] = TS.done[TS.key] || {})[k] = e.target.checked; sv(sopKey(), TS); } });
 /* tables. An odds column is a whole number: 3 is 3:1, 1 is 1:1, -2 is 1:2 */
 function near(x){ return Math.floor(x + 0.5 + 1e-9); }
@@ -888,7 +888,7 @@ $("#apiSave").onclick = function(){ var k = $("#apiKey").value.trim(); try{ loca
 })();
 /* tabs */
 var TABS = ["inplay", "pregame", "sop", "tables", "ask", "rules", "charts"], cur = ld("tab", "inplay");
-function tab(t){ cur = t; sv("tab", t); TABS.forEach(function(x){ $("#p-" + x).hidden = x !== t; }); $$("#tabs .tabbtn").forEach(function(b){ b.setAttribute("aria-selected", b.getAttribute("data-t") === t ? "true" : "false"); }); window.scrollTo(0, 0); }
+function tab(t){ if(t === "sop") setTimeout(renderSop, 0); cur = t; sv("tab", t); TABS.forEach(function(x){ $("#p-" + x).hidden = x !== t; }); $$("#tabs .tabbtn").forEach(function(b){ b.setAttribute("aria-selected", b.getAttribute("data-t") === t ? "true" : "false"); }); window.scrollTo(0, 0); }
 $("#tabs").addEventListener("click", function(e){ var t = e.target.getAttribute("data-t"); if(t) tab(t); });
 function renderAll(){ fillHeader(); renderInPlay(); renderPre(); renderSop(); renderTables(); renderAsk(); renderRules(); }
 renderAll(); tab(TABS.indexOf(cur) > -1 ? cur : "inplay");

@@ -198,6 +198,6 @@ for m in d["mods"]:
         elif fp and fp[1] in ("Axis", "Allied", "CW", "Commonwealth"): s["fp"] = {"CW": "Commonwealth"}.get(fp[1], fp[1])
         q = re.search(r"Initiative: (Soviet|German)", b)
         if q: s["init"] = q[1]
-order(C); d["chunks"] = C; d["fixed"] = 1; d["version"] = "2026.12.27.3"
+order(C); d["chunks"] = C; d["fixed"] = 1; d["version"] = "2026.12.27.4"
 json.dump(d, open(f, "w", encoding="utf8"), ensure_ascii=False, separators=(",", ":"))
 print(len(C), "chunks")
