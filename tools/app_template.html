@@ -187,7 +187,7 @@ input[type=text],input[type=number],input[type=search],select,textarea{font:inhe
 button.ph{width:100%;font:inherit;font-size:.92rem;color:inherit;text-align:left;cursor:pointer;justify-content:space-between}
 button.ph:hover{border-color:var(--accent)}.ph.cur{font-weight:700}.ph.past{color:var(--muted)}
 .phb{font-weight:700;margin:14px 0 4px}.phb:first-child{margin-top:4px}
-.stepr{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line)}
+.charts figure{cursor:pointer}.stepr{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line)}
 .stepr:first-of-type{margin-top:10px}.stepr label{display:flex;gap:9px;align-items:flex-start;cursor:pointer}.stepr input{width:17px;height:17px;margin:3px 0 0;flex:none}
 .stepr input:checked+span{color:var(--muted);text-decoration:line-through}.stepr a.ref{flex:none;white-space:nowrap}
 tbody th{text-align:left;font-weight:600}td.colhit{background:var(--well)}td.hit{background:var(--hit);color:var(--hit-ink);font-weight:700}
@@ -231,15 +231,17 @@ tbody th{text-align:left;font-weight:600}td.colhit{background:var(--well)}td.hit
 </section>
 <section class="panel" id="p-tables" hidden>
   <div class="card"><h2>Combat odds</h2><p class="small muted" id="cInfo"></p>
+    <div class="row" id="cTabRow" style="margin-bottom:8px"><label>Table <select id="cT"></select></label></div>
     <div class="row"><label>Attack strength <input type="number" id="cA" min="0" step="any" value="5" style="width:5.4em"></label><label>Defense strength <input type="number" id="cD" min="0" step="any" value="2" style="width:5.4em"></label>
     <label>Column shifts <input type="number" id="cS" value="0" style="width:5em"></label></div>
     <div class="row" id="cEdges" style="margin-top:8px"><label>Your CRT's first column <select id="cLo"></select></label><label>last column <select id="cHi"></select></label></div>
-    <div class="row" id="cRollRow" style="margin-top:8px"><label>Dice total <input type="number" id="cR" min="2" max="12" style="width:5em"></label><button class="btn" id="cRoll" type="button">Roll 2 dice</button></div>
+    <div class="row" id="cRollRow" style="margin-top:8px"><label>Dice total, modifiers included <input type="number" id="cR" min="2" max="14" style="width:5em"></label><button class="btn" id="cRoll" type="button">Roll 2 dice</button></div>
     <div id="cOut" style="margin-top:10px" aria-live="polite"></div></div>
   <div class="card" id="bCard" hidden><h2>Barrage</h2><p class="small muted" id="bInfo"></p>
-    <div class="row"><label>Artillery and Air Points <input type="number" id="bA" min="0" step="any" style="width:5.4em"></label><label>Dice total <input type="number" id="bR" min="2" max="12" style="width:5em"></label><button class="btn" id="bRoll" type="button">Roll 2 dice</button></div>
-    <div class="row" style="margin-top:8px"><label class="chk"><input type="checkbox" id="bT"> Target is not Open or Minor Village (left 1)</label><label class="chk"><input type="checkbox" id="bN"> No friendly unit next to the target (left 2)</label></div>
+    <div class="row"><label><span id="bLab"></span> <input type="number" id="bA" min="0" step="any" style="width:5.4em"></label><label>Dice total <input type="number" id="bR" min="1" max="12" style="width:5em"></label><button class="btn" id="bRoll" type="button">Roll</button></div>
+    <div class="row" id="bSh" style="margin-top:8px"><label class="chk"><input type="checkbox" id="bT"> <span></span></label><label class="chk"><input type="checkbox" id="bN"> <span></span></label></div>
     <div id="bOut" style="margin-top:10px" aria-live="polite"></div></div>
+  <div class="card" id="chCard"><h2>Chart pages</h2><p class="small muted">Tap a page to open it in a window you can drag, resize and zoom.</p><div class="charts" id="gCharts"></div></div>
   <div id="gTables"></div>
   <div class="card"><h2>Dice</h2><p class="small muted">Most SCS games resolve combat with two dice, read as 2-12 or as 11-66. Your game's Combat Results Table says which.</p><div class="row"><button class="btn" id="tD6" type="button">Roll 1 die</button><button class="btn" id="tD66" type="button">Roll 2 dice</button><span class="res" id="tRes">–</span></div></div>
   <div class="card"><h2>Chart text for this game</h2><p class="small muted">Tables and player-aid text pulled from the PDFs. The PDFs are the authority.</p><div id="tblDocs" class="cardlist"></div></div>
@@ -260,6 +262,7 @@ tbody th{text-align:left;font-weight:600}td.colhit{background:var(--well)}td.hit
 </main>
 <footer style="padding:14px;color:var(--muted);font-size:.78rem;max-width:980px;margin:0 auto">Rules text extracted from your MMP/The Gamers SCS PDFs (Series Rules v18, 19 game rulebooks, scenario cards, player aids and errata). Extraction is automatic and layout can be imperfect: the PDFs are the authority.</footer>
 <div class="drawer" id="drawer" hidden><div class="dh"><b id="dT"></b><button class="btn sm" id="dX" type="button">Close</button></div><div class="db" id="dB"></div></div>
+<div id="lb" role="dialog" aria-label="Chart viewer"><div id="lbH"><span id="lbT">Chart</span><button type="button" id="lbZo" title="Zoom out">−</button><span id="lbZ">Fit</span><button type="button" id="lbZi" title="Zoom in">+</button><button type="button" id="lbFit">Fit</button><button type="button" id="lb100">100%</button><button type="button" id="lbX" title="Close">✕</button></div><div id="lbB"><img id="lbI" alt="" draggable="false"></div></div>
 <script id="scs-data" type="application/json">/*DATA*/</script>
 <script>
 (function(){
@@ -439,25 +442,38 @@ function oddsIdx(a, d){ if(a >= d) return near(a / d); var n = near(d / a); retu
 function oddsName(i){ return i > 0 ? i + ":1" : "1:" + -i; }
 function rung(i){ return i > 0 ? i : i + 2; } /* 1:1 follows 1:2 with no gap */
 function unrung(r){ return r > 0 ? r : r - 2; }
-function tbl(kind){ return (D.tables[IP.mod] || []).filter(function(t){ return t.kind === kind; })[0]; }
+function tbls(kind){ return (D.tables[IP.mod] || []).filter(function(t){ return t.kind === kind; }); }
+function tbl(kind){ var l = tbls(kind), v = kind === "crt" && l.length > 1 ? $("#cT").value : ""; return l.filter(function(t){ return t.id === v; })[0] || l[0]; }
+/* rows are "7", "7-8", "4 or less" */
+function span(l){ var m = l.match(/^(\d+)(?:-(\d+))?/); return / or less/.test(l) ? [-99, +m[1]] : [+m[1], +(m[2] || m[1])]; }
+function rowOf(T, R){ if(R !== Math.floor(R)) return -1; for(var i = 0; i < T.rows.length; i++){ var s = span(T.rows[i]); if(R >= s[0] && R <= s[1]) return i; } return -1; }
 var OFF = "Off the left edge of the table. Do not roll: the attacker loses one step and the defender is untouched.";
 function explain(c){
-  if(c === "NR") return "No result.";
-  return ["D", "A"].map(function(w){ var m = c.match(new RegExp(w + "(\\d+)(?:r(\\d+))?")); return m ? (w === "D" ? "Defender" : "Attacker") + " loses " + m[1] + " step" + (m[1] === "1" ? "" : "s") + (m[2] ? " and retreats " + m[2] + " hex" + (m[2] === "1" ? "" : "es") : "") + "." : ""; }).filter(Boolean).join(" ") + (/r/.test(c) ? " Retreat hexes can be traded for steps." : "");
+  if(c === "NR" || c === "-") return "No effect.";
+  var st = function(n){ return n + " step" + (n === "1" ? "" : "s"); }, alt = c.match(/d(\d)/), t = ["D", "A"].map(function(w){
+    var m = c.match(new RegExp("(\\[?)" + w + "(\\d*)\\]?(?:(r)(\\d*))?")); if(!m || !(m[2] || m[3])) return "";
+    return (w === "D" ? "Defender " : "Attacker ") + [m[2] ? "loses " + st(m[2]) + (m[1] ? " (one less if Finnish)" : "") : "", m[3] ? "retreats " + (m[4] || 3) + " hex" + (m[4] === "1" ? "" : "es") : ""].filter(Boolean).join(" and ") + "."; }).filter(Boolean).join(" ");
+  return t + (alt ? " In a City the defender loses " + st(alt[1]) + " instead, with no retreat." : "") + (c.indexOf("*") > -1 ? " Check for a Sagger loss (3.6)." : "") + (/r/.test(c) ? " Retreat hexes can be traded for steps." : "");
 }
 function num(id){ var v = $(id).value; return v === "" ? NaN : +v; }
-function diceOk(r){ return r >= 2 && r <= 12 && r === Math.floor(r); }
 function calcOdds(){
   var a = num("#cA"), d = num("#cD"), s = near(num("#cS") || 0), out = $("#cOut"), T = tbl("crt"); markTable("crt");
   if(isNaN(a) || isNaN(d)){ out.innerHTML = ""; return; }
   if(!(d > 0)){ out.innerHTML = '<p class="small">Enter a Defense Strength above zero.</p>'; return; }
   if(!(a > 0)){ out.innerHTML = '<p class="small">' + OFF + "</p>"; return; }
-  var i = oddsIdx(a, d), big = Math.max(a, d) / Math.min(a, d), t = a + " to " + d + " is " + (a >= d ? big.toFixed(2) + " to 1" : "1 to " + big.toFixed(2)) + ", which rounds to " + oddsName(i) + ".", col, off = false, ci;
-  var sh = s ? " " + Math.abs(s) + " column" + (Math.abs(s) === 1 ? "" : "s") + " " + (s > 0 ? "right" : "left") + "." : "";
+  var i = oddsIdx(a, d), byRow = T && T.byRow, big = Math.max(a, d) / Math.min(a, d), t = a + " to " + d + " is " + (a >= d ? big.toFixed(2) + " to 1" : "1 to " + big.toFixed(2)) + ", which rounds to " + oddsName(i) + ".", col, off = false, ci;
+  var sh = s ? " " + Math.abs(s) + (byRow ? " row" : " column") + (Math.abs(s) === 1 ? "" : "s") + " " + (byRow ? (s > 0 ? "up" : "down") : s > 0 ? "right" : "left") + "." : "", lab;
   if(T){
-    ci = -1; T.lo.forEach(function(l, k){ if(i >= l) ci = k; });
-    if(ci < 0) off = true; else { ci = Math.min(T.cols.length - 1, ci + s); off = ci < 0; }
-    col = off ? "" : T.cols[ci];
+    lab = byRow ? T.rows : T.cols; var n = lab.length, best = -1e9;
+    ci = -1; T.lo.forEach(function(l, k){ if(l != null && i >= l && l > best){ best = l; ci = k; } });
+    if(ci < 0) off = true;
+    else {
+      ci = byRow ? ci - s : ci + s;
+      var end = byRow ? n - 1 : 0, past = byRow ? ci > end : ci < end;
+      if(past && T.lo[end] === -99) ci = end; else off = past;
+      ci = byRow ? Math.max(0, ci) : Math.min(n - 1, ci);
+    }
+    col = off ? "" : lab[ci];
   } else {
     var lo = $("#cLo").value, hi = $("#cHi").value, r = rung(i);
     if(lo && r < rung(+lo)) off = true;
@@ -465,41 +481,99 @@ function calcOdds(){
     if(!off){ r += s; if(hi) r = Math.min(r, rung(+hi)); if(lo && r < rung(+lo)) off = true; }
     col = off ? "" : oddsName(unrung(r));
   }
-  var h = '<p class="small">' + esc(t + sh) + "</p>" + (off ? '<p><b>' + OFF + "</b> " + cite("S:7.4") + "</p>" : '<p>Use the <span class="res">' + esc(col) + "</span> column.</p>");
-  if(T && !off){ var R = num("#cR"); if(diceOk(R)){ var c = T.cells[R - 2][ci]; markTable("crt", R - 2, ci); h += '<p><span class="res">' + R + ": " + esc(c) + "</span> " + esc(explain(c)) + "</p>"; } else markTable("crt", -1, ci); }
+  var h = '<p class="small">' + esc(t + sh) + "</p>" + (off ? '<p><b>' + OFF + "</b> " + cite("S:7.4") + "</p>" : '<p>Use the <span class="res">' + esc(col) + "</span> " + (byRow ? "row" : "column") + ".</p>");
+  if(byRow && !off){ var x = T.cells[ci], hit = function(v){ return v === "(1-3)" ? "a 1 followed by a second roll of 1-3" : v; }; markTable("crt", ci, null, T.id);
+    h += "<p>Each attacking stack: one die, its top unit loses a step on " + hit(x[0]) + ". Each defending unit: one die, it loses a step on " + x[1] + ".</p><p>Then one die for retreat: " + ["none", "1 hex", "2 hexes", "3 hexes"].map(function(q, k){ return x[k + 2] === "-" ? "" : q + " on " + x[k + 2]; }).filter(Boolean).join(", ") + ".</p>"; }
+  else if(T && !off){ var R = num("#cR"), w = isNaN(R) ? -1 : rowOf(T, R); if(w > -1){ var c = T.cells[w][ci]; h += '<p><span class="res">' + R + ": " + esc(c) + "</span> " + esc(explain(c)) + "</p>"; } else if(!isNaN(R)) h += '<p class="small">This table has no row for ' + esc(R) + ".</p>"; markTable("crt", w, ci, T.id); }
   if(!T && !off) h += '<p class="small muted">If your CRT groups odds (2:1-3:1 as one column), count the shifts in printed columns.</p>';
   out.innerHTML = h;
 }
 function calcBar(){
   var T = tbl("barrage"), out = $("#bOut"); if(!T) return; markTable("barrage");
-  var a = num("#bA"), R = num("#bR"), ci = -1; if(isNaN(a)){ out.innerHTML = ""; return; }
-  T.lo.forEach(function(l, k){ if(near(a) >= l) ci = k; });
-  var s = ($("#bT").checked ? 1 : 0) + ($("#bN").checked ? 2 : 0); if(ci >= 0) ci -= s;
+  var a = num("#bA"), R = num("#bR"), ci = -1, s = 0; if(isNaN(a)){ out.innerHTML = ""; return; }
+  T.lo.forEach(function(l, k){ if(l != null && near(a) >= l) ci = k; });
+  ["#bT", "#bN"].forEach(function(q, k){ if(T.shifts[k] && $(q).checked) s += T.shifts[k][1]; }); if(ci >= 0) ci -= s;
   if(ci < 0){ out.innerHTML = "<p>Off the left edge of the table, so no effect.</p>"; return; }
-  var h = '<p>Use the <span class="res">' + esc(T.cols[ci]) + "</span> column" + (s ? " after shifting left " + s : "") + ".</p>";
-  if(diceOk(R)){ var c = T.cells[R - 2][ci]; h += '<p><span class="res">' + R + ": " + (c === "-" ? "no effect" : esc(c)) + "</span> " + (c === "-" ? "" : c === "DG" ? "The hex is Disorganized." : "The hex is Disorganized and loses " + c + " step" + (c === "1" ? "" : "s") + ".") + "</p>"; markTable("barrage", R - 2, ci); }
-  else markTable("barrage", -1, ci);
-  out.innerHTML = h;
+  var h = '<p>Use the <span class="res">' + esc(T.cols[ci]) + "</span> column" + (s ? " after shifting left " + s : "") + ".</p>", w = isNaN(R) ? -1 : rowOf(T, R);
+  if(w > -1){ var c = T.cells[w][ci]; h += '<p><span class="res">' + R + ": " + (c === "-" ? "no effect" : esc(c)) + "</span> " + (c === "-" ? "" : c === "DG" ? "The hex is Disorganized." : "The hex is Disorganized and loses " + c + " step" + (c === "1" ? "" : "s") + ".") + "</p>"; }
+  else if(!isNaN(R)) h += '<p class="small">This table has no row for ' + esc(R) + ".</p>";
+  markTable("barrage", w, ci, T.id); out.innerHTML = h;
 }
-function markTable(kind, r, c){ $$('#gTables [data-tb="' + kind + '"] td').forEach(function(td){ var col = +td.getAttribute("data-c"), row = +td.getAttribute("data-w"); td.className = c == null || col !== c ? "" : row === r ? "hit" : "colhit"; }); }
+function markTable(kind, r, c, id){ $$('#gTables [data-tb="' + kind + '"]').forEach(function(tb){ $$("td", tb).forEach(function(td){
+  var col = +td.getAttribute("data-c"), row = +td.getAttribute("data-w"), on = tb.getAttribute("data-tid") === id;
+  td.className = !on ? "" : c == null ? (row === r ? "hit" : "") : col !== c ? "" : row === r ? "hit" : "colhit"; }); }); }
 function edgeOpts(sel, from, to){ sel.innerHTML = '<option value="">not set</option>'; for(var r = rung(from); r <= rung(to); r++) sel.innerHTML += '<option value="' + unrung(r) + '">' + oddsName(unrung(r)) + "</option>"; }
 edgeOpts($("#cLo"), -6, 2); edgeOpts($("#cHi"), 3, 15);
-["cA", "cD", "cS", "cR", "cLo", "cHi"].forEach(function(i){ $("#" + i).addEventListener("input", calcOdds); $("#" + i).addEventListener("change", calcOdds); });
+["cA", "cD", "cS", "cR", "cLo", "cHi", "cT"].forEach(function(i){ $("#" + i).addEventListener("input", calcOdds); $("#" + i).addEventListener("change", calcOdds); });
 ["bA", "bR", "bT", "bN"].forEach(function(i){ $("#" + i).addEventListener("input", calcBar); $("#" + i).addEventListener("change", calcBar); });
-$("#cRoll").onclick = function(){ $("#cR").value = roll(2); calcOdds(); }; $("#bRoll").onclick = function(){ $("#bR").value = roll(2); calcBar(); };
+$("#cRoll").onclick = function(){ $("#cR").value = roll(2); calcOdds(); }; $("#bRoll").onclick = function(){ var T = tbl("barrage"); $("#bR").value = roll(T && T.dice === 1 ? 1 : 2); calcBar(); };
 function renderTables(){
-  var T = D.tables[IP.mod] || [], crt = tbl("crt"), bar = tbl("barrage");
-  $("#cInfo").innerHTML = "Total the strengths after terrain and supply. SCS uses normal rounding, so 5 to 2 is 3:1 and 3 to 4 is 1:1 " + cite("S:7.4") + "." + (crt ? " This one reads " + esc(MOD[IP.mod].name) + "'s own Combat Table." : " Read the result on your game's own Combat Results Table.");
+  var T = D.tables[IP.mod] || [], L = tbls("crt"), sc = scenNow(), pg = D.charts[IP.mod] || [];
+  var key = IP.mod + IP.scen; if($("#cT").getAttribute("data-k") !== key){ $("#cT").setAttribute("data-k", key);
+    $("#cT").innerHTML = L.map(function(t){ return '<option value="' + t.id + '"' + (t.era && (sc.title || "").indexOf("(" + t.era) > -1 ? " selected" : "") + ">" + esc(t.name) + "</option>"; }).join(""); }
+  $("#cTabRow").style.display = L.length > 1 ? "" : "none";
+  $("#chCard").hidden = !pg.length;
+  $("#gCharts").innerHTML = pg.map(function(p){ return '<figure data-img="charts/' + p.f + '.webp" data-t="' + esc(MOD[IP.mod].name + ": " + p.t) + '" tabindex="0" role="button"><img loading="lazy" src="charts/' + p.f + '.webp" alt=""><figcaption>' + esc(p.t) + (p.n ? '<br><b>' + esc(p.n) + "</b>" : "") + "</figcaption></figure>"; }).join("");
+  var crt = tbl("crt"), bar = tbl("barrage");
+  $("#cInfo").innerHTML = "Total the strengths after terrain and supply. SCS uses normal rounding, so 5 to 2 is 3:1 and 3 to 4 is 1:1 " + cite("S:7.4") + "." + (crt ? " This one reads " + esc(MOD[IP.mod].name) + "'s own Combat Table." : " Read the result on your game's own Combat Results Table" + (/^(CRU|GAZ)$/.test(IP.mod) ? ", which is on the map, not in the rulebook." : "."));
   $("#cEdges").hidden = !!crt; $("#cRollRow").hidden = !crt; $("#bCard").hidden = !bar;
   $("#cEdges").style.display = crt ? "none" : ""; $("#cRollRow").style.display = crt ? "" : "none";
-  if(bar) $("#bInfo").textContent = bar.note;
+  if(bar){ $("#bInfo").textContent = bar.note; $("#bLab").textContent = bar.strength; $("#bRoll").textContent = bar.dice === 1 ? "Roll 1 die" : "Roll 2 dice"; ["#bT", "#bN"].forEach(function(q, k){ var l = $(q).parentNode; l.style.display = bar.shifts[k] ? "" : "none"; if(bar.shifts[k]) $("span", l).textContent = bar.shifts[k][0]; }); }
   $("#gTables").innerHTML = T.map(function(t){
-    return '<div class="card"><h2>' + esc(t.name) + '</h2><div class="tw"><table data-tb="' + t.kind + '"><thead><tr><th>' + esc(t.rowLabel) + "</th>" + t.cols.map(function(c){ return "<th>" + esc(c) + "</th>"; }).join("") + "</tr></thead><tbody>" +
+    return '<div class="card"><h2>' + esc(t.name) + '</h2><div class="tw"><table data-tb="' + t.kind + '" data-tid="' + t.id + '"><thead><tr><th>' + esc(t.rowLabel) + "</th>" + t.cols.map(function(c){ return "<th>" + esc(c) + "</th>"; }).join("") + "</tr></thead><tbody>" +
       t.rows.map(function(r, i){ return "<tr><th scope=\"row\">" + esc(r) + "</th>" + t.cells[i].map(function(c, j){ return '<td data-w="' + i + '" data-c="' + j + '">' + esc(c) + "</td>"; }).join("") + "</tr>"; }).join("") + '</tbody></table></div><p class="small muted">' + esc(t.note) + "</p><p class=\"small muted\">" + esc(t.src) + "</p></div>"; }).join("");
   var d = C.filter(function(c){ return c.mod && c.mod[0] === IP.mod && (c.layer === "chart" || c.layer === "notes"); });
   $("#tblDocs").innerHTML = d.length ? d.map(link).join("") : '<span class="small muted">No chart text was loaded for this game.</span>';
   calcOdds(); calcBar();
 }
+/* ---------- Floating chart viewer: drag, resize, zoom ---------- */
+var VW = { z: null };
+function vwApply(){
+  var im = $("#lbI"), b = $("#lbB"); if(!im.naturalWidth) return;
+  var fitZ = Math.min(1, (b.clientWidth - 4) / im.naturalWidth);
+  var z = VW.z == null ? fitZ : VW.z;
+  im.style.width = Math.round(im.naturalWidth * z) + "px";
+  $("#lbZ").textContent = VW.z == null ? "Fit" : Math.round(z * 100) + "%";
+}
+function vwZoom(f, cx, cy){
+  var im = $("#lbI"), b = $("#lbB"); if(!im.naturalWidth) return;
+  var old = VW.z == null ? Math.min(1, (b.clientWidth - 4) / im.naturalWidth) : VW.z, nz = Math.max(0.1, Math.min(6, old * f));
+  var r = b.getBoundingClientRect(), px = cx == null ? b.clientWidth / 2 : cx - r.left, py = cy == null ? b.clientHeight / 2 : cy - r.top;
+  var ux = (b.scrollLeft + px) / old, uy = (b.scrollTop + py) / old;
+  VW.z = nz; vwApply(); b.scrollLeft = ux * nz - px; b.scrollTop = uy * nz - py;
+}
+function openViewer(src, title){
+  var lb = $("#lb"), im = $("#lbI");
+  if(!lb.classList.contains("on") && !lb.dataset.placed){
+    var w = Math.min(820, innerWidth - 24), h = Math.min(Math.round(innerHeight * 0.72), innerHeight - 24);
+    lb.style.width = w + "px"; lb.style.height = h + "px"; lb.style.left = Math.max(8, (innerWidth - w) / 2) + "px"; lb.style.top = Math.max(8, (innerHeight - h) / 3) + "px"; lb.dataset.placed = 1;
+  }
+  VW.z = null; $("#lbT").textContent = title || "Chart"; im.onload = function(){ vwApply(); $("#lbB").scrollTop = 0; $("#lbB").scrollLeft = 0; };
+  im.src = src; lb.classList.add("on"); if(im.complete) vwApply();
+}
+$("#lbX").onclick = function(){ $("#lb").classList.remove("on"); };
+$("#lbZi").onclick = function(){ vwZoom(1.25); };
+$("#lbZo").onclick = function(){ vwZoom(0.8); };
+$("#lbFit").onclick = function(){ VW.z = null; vwApply(); };
+$("#lb100").onclick = function(){ vwZoom(1 / (VW.z == null ? Math.min(1, ($("#lbB").clientWidth - 4) / $("#lbI").naturalWidth) : VW.z)); };
+$("#lbB").addEventListener("wheel", function(e){ if(!(e.ctrlKey || e.metaKey)) return; e.preventDefault(); vwZoom(e.deltaY < 0 ? 1.12 : 0.89, e.clientX, e.clientY); }, { passive: false });
+$("#lbB").addEventListener("dblclick", function(e){ vwZoom(VW.z == null ? 2 : 1.6, e.clientX, e.clientY); });
+(function(){
+  var lb = $("#lb"), h = $("#lbH"), d = null;
+  h.addEventListener("pointerdown", function(e){ if(e.target.closest("button")) return; d = { x: e.clientX, y: e.clientY, l: lb.offsetLeft, t: lb.offsetTop }; h.setPointerCapture(e.pointerId); });
+  h.addEventListener("pointermove", function(e){ if(!d) return; lb.style.left = Math.min(innerWidth - 60, Math.max(-lb.offsetWidth + 80, d.l + e.clientX - d.x)) + "px"; lb.style.top = Math.min(innerHeight - 40, Math.max(0, d.t + e.clientY - d.y)) + "px"; });
+  h.addEventListener("pointerup", function(){ d = null; });
+  var b = $("#lbB"), pan = null, pts = {}, pinch = null;
+  b.addEventListener("pointerdown", function(e){ pts[e.pointerId] = e; if(Object.keys(pts).length === 2){ var p = Object.values(pts); pinch = Math.hypot(p[0].clientX - p[1].clientX, p[0].clientY - p[1].clientY); pan = null; return; } if(e.pointerType === "mouse"){ pan = { x: e.clientX, y: e.clientY, l: b.scrollLeft, t: b.scrollTop }; b.setPointerCapture(e.pointerId); b.style.cursor = "grabbing"; } });
+  b.addEventListener("pointermove", function(e){ if(pts[e.pointerId]) pts[e.pointerId] = e;
+    if(pinch && Object.keys(pts).length === 2){ var p = Object.values(pts), dd = Math.hypot(p[0].clientX - p[1].clientX, p[0].clientY - p[1].clientY); if(dd > 0){ vwZoom(dd / pinch, (p[0].clientX + p[1].clientX) / 2, (p[0].clientY + p[1].clientY) / 2); pinch = dd; } return; }
+    if(pan){ b.scrollLeft = pan.l - (e.clientX - pan.x); b.scrollTop = pan.t - (e.clientY - pan.y); } });
+  var up = function(e){ delete pts[e.pointerId]; if(Object.keys(pts).length < 2) pinch = null; pan = null; b.style.cursor = ""; };
+  b.addEventListener("pointerup", up); b.addEventListener("pointercancel", up);
+  if(window.ResizeObserver) new ResizeObserver(function(){ if(VW.z == null) vwApply(); }).observe(b);
+})();
+$("#gCharts").addEventListener("click", function(e){ var f = e.target.closest("[data-img]"); if(f) openViewer(f.getAttribute("data-img"), f.getAttribute("data-t")); });
+document.addEventListener("keydown", function(e){ if(e.key === "Escape") $("#lb").classList.remove("on"); });
 /* dice */
 var $d1 = $("#d1"), $d2 = $("#d2");
 function d6(){ return 1 + Math.floor(Math.random() * 6); }

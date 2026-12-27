@@ -9,6 +9,6 @@ Text is extracted automatically from the PDFs; the PDFs are the authority. To re
 3. `python3 tools/build_site.py` puts the data into `tools/app_template.html` and writes `index.html`. Edit the template, never `index.html`.
 4. Bump `VERSION` in `sw.js`.
 
-Rules marked as a summary were condensed from MMP's posted rulebooks because the extraction missed them. The Stalingrad Pocket II tables come from the SCS Opfor Desk's transcription.
+Rules marked as a summary were condensed from MMP's posted rulebooks because the extraction missed them. Combat and barrage tables are typed in `tools/tables.py` and `tools/extras.py` from each rulebook's chart page, with errata applied. `python3 tools/build_charts.py <pdf-folder>` makes the pictures in `charts/`. Crusader and Gazala print their tables on the map, so they have none here.
 
 The Tables tab has a **Clear all** button. Its code is the `clear.js` block at the end of the template, shared with the other Rules Desks; only `CLEAR_CFG` differs.
