@@ -11,7 +11,160 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>SCS Rules Assistant</title>
-/*CSS*/
+<style>
+:root{color-scheme:light;
+--bg:#f1f0e8;--surface:#ffffff;--well:#e9e8dd;--line:#d3d1c1;--ink:#1b1d16;--muted:#646654;--accent:#2f5d3a;--accent-ink:#ffffff;
+--good:#2b7a4b;--bad:#b3261e;--warn:#946200;--hit:#ffe7a0;--hit-ink:#1d1b16;--att:#8a2b14;--def:#1f4e79}
+html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){color-scheme:dark;
+--bg:#131510;--surface:#1c1f17;--well:#262a20;--line:#3a3f2f;--ink:#e8eadc;--muted:#a2a690;--accent:#9fd0a8;--accent-ink:#10140c;
+--good:#6cc28f;--bad:#f08a82;--warn:#e0b252;--hit:#55501a;--hit-ink:#fff4d0;--att:#f09a7a;--def:#7fb2e0}}
+:root[data-theme="dark"]{color-scheme:dark;
+--bg:#131510;--surface:#1c1f17;--well:#262a20;--line:#3a3f2f;--ink:#e8eadc;--muted:#a2a690;--accent:#9fd0a8;--accent-ink:#10140c;
+--good:#6cc28f;--bad:#f08a82;--warn:#e0b252;--hit:#55501a;--hit-ink:#fff4d0;--att:#f09a7a;--def:#7fb2e0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;min-height:100%;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:30}
+.top{display:flex;align-items:center;gap:12px;padding:10px 14px;flex-wrap:wrap}
+.top h1{font-size:1.05rem;margin:0;letter-spacing:.2px}
+.top h1 small{display:block;font-weight:400;color:var(--muted);font-size:.72rem;letter-spacing:0}
+.spacer{flex:1}
+.modpick{display:flex;align-items:center;gap:6px;font-size:.8rem;color:var(--muted)}
+.modpick select{max-width:min(320px,60vw);font-weight:600}
+.dice{display:flex;align-items:center;gap:6px}
+.die{width:30px;height:30px;border-radius:6px;display:inline-grid;place-items:center;font-weight:700;border:1px solid var(--line);background:#fff;color:#111}
+.die.c{background:#2f5d3a;color:#fff;border-color:#2f5d3a}
+.dsum{font-weight:700;min-width:1.6em;text-align:center}
+nav{display:flex;gap:2px;padding:0 10px;overflow-x:auto;scrollbar-width:thin}
+nav button{font:inherit;font-size:.9rem;background:none;border:0;border-bottom:3px solid transparent;color:var(--muted);padding:9px 12px;cursor:pointer;white-space:nowrap}
+nav button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent);font-weight:600}
+main{max-width:1100px;margin:0 auto;padding:14px}
+.panel[hidden]{display:none}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px;min-width:0}
+.card h2{font-size:1.02rem;margin:0 0 8px}
+.card h3{font-size:.92rem;margin:14px 0 6px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.muted{color:var(--muted)}.small{font-size:.82rem}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.btn{font:inherit;font-size:.88rem;padding:7px 13px;border-radius:7px;border:1px solid var(--line);background:var(--well);color:var(--ink);cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.btn.sm{padding:4px 9px;font-size:.8rem}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+input,select,textarea{font:inherit;font-size:.9rem;color:var(--ink);background:var(--well);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=number]{width:5.2em}
+label.f{display:flex;flex-direction:column;gap:3px;font-size:.78rem;color:var(--muted)}
+label.chk{display:inline-flex;align-items:center;gap:6px;font-size:.86rem;color:var(--ink)}
+.pill{display:inline-block;font-size:.72rem;padding:2px 8px;border-radius:99px;background:var(--well);border:1px solid var(--line);color:var(--muted)}
+.pill.att{background:var(--att);border-color:var(--att);color:#fff}.pill.def{background:var(--def);border-color:var(--def);color:#fff}
+a.ref{display:inline-block;font-size:.8rem;padding:0 7px;border-radius:5px;background:var(--well);border:1px solid var(--line);color:var(--accent);cursor:pointer;text-decoration:none;margin:0 1px;font-weight:600}
+a.ref:hover{border-color:var(--accent)}
+a.ref.off{opacity:.55;text-decoration:line-through}
+a.sref{color:var(--accent);cursor:pointer;font-weight:600;border-bottom:1px dotted var(--accent);text-decoration:none}
+.rail{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:10px 0}
+.rail.act{grid-template-columns:repeat(10,1fr)}
+.rail button{font:inherit;padding:8px 2px;border:1px solid var(--line);background:var(--well);color:var(--muted);border-radius:8px;cursor:pointer;font-size:.78rem;line-height:1.2}
+.rail button b{display:block;font-size:.9rem;color:inherit}
+.rail button.done{opacity:.55}.rail button.skip{opacity:.35;text-decoration:line-through}
+.rail button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);opacity:1}
+.turnbar{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.big{font-size:1.25rem;font-weight:700}
+.banner{padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--well);margin:8px 0}
+.banner.warn{border-color:var(--warn);color:var(--warn);font-weight:600}
+ul.steps{margin:6px 0 0;padding-left:1.15em;display:grid;gap:5px}
+ul.watch{margin:6px 0 0;padding-left:1.15em;display:grid;gap:5px}
+ul.watch li::marker{color:var(--bad)}
+.log{max-height:170px;overflow:auto;font-size:.8rem;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:6px 10px;background:var(--well)}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:.85rem}
+th,td{padding:5px 8px;text-align:center;border-bottom:1px solid var(--line)}
+th{background:var(--well)}
+td:first-child,th:first-child{text-align:left}
+tr:last-child td{border-bottom:0}
+.rowhit td{background:var(--hit);color:var(--hit-ink);font-weight:700}
+.result{border:2px solid var(--accent);border-radius:10px;padding:12px;margin-top:10px;background:var(--surface)}
+.result .code{font-size:1.6rem;font-weight:800;line-height:1.15}
+.result.pass{border-color:var(--good)}.result.fail{border-color:var(--bad)}.result.mid{border-color:var(--warn)}
+.result.pass .code{color:var(--good)}.result.fail .code{color:var(--bad)}.result.mid .code{color:var(--warn)}
+.drms{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:4px 14px;margin:6px 0}
+.drms label{display:flex;gap:8px;align-items:flex-start;font-size:.86rem}
+.drms label b{margin-left:auto;font-variant-numeric:tabular-nums}
+.drms select{max-width:min(100%,58vw)}
+.drms label{flex-wrap:wrap}
+.drmh{grid-column:1/-1;font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-top:6px;font-weight:700}
+.rt p{margin:6px 0}.rt ul{margin:6px 0;padding-left:1.15em}.rt li{margin:3px 0}
+.rt .sub{font-weight:700;color:var(--accent)}
+.res{border-bottom:1px solid var(--line);padding:8px 0;cursor:pointer}
+.res:last-child{border-bottom:0}.res:hover .t{color:var(--accent)}
+.res .t{font-weight:600}
+.drawer{position:fixed;left:0;right:0;bottom:0;z-index:40;max-height:80vh;background:var(--surface);border-top:2px solid var(--accent);box-shadow:0 -8px 30px rgba(0,0,0,.3);display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom,0px)}
+.drawer[hidden]{display:none}
+.dh{display:flex;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
+.dh b{flex:1}
+.db{overflow:auto;padding:12px 14px 18px;max-width:900px;width:100%;margin:0 auto}
+.pillbtn{font:inherit;font-size:.82rem;padding:4px 11px;border-radius:99px;border:1px solid var(--line);background:var(--well);color:var(--muted);cursor:pointer}
+.pillbtn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+details.chcard{background:var(--surface);border:1px solid var(--line);border-radius:10px;margin-bottom:8px;padding:0 14px}
+details.chcard>summary{cursor:pointer;padding:11px 0;list-style:none;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-weight:600}
+details.chcard>summary::-webkit-details-marker{display:none}
+details.chcard>summary::before{content:"\25B8";color:var(--muted)}
+details.chcard[open]>summary::before{content:"\25BE"}
+.toc{display:grid;gap:2px;padding:0 0 12px}
+.toc a{cursor:pointer;color:var(--ink);text-decoration:none;padding:3px 6px;border-radius:5px;display:flex;gap:8px}
+.toc a:hover{background:var(--well)}.toc a .n{color:var(--accent);font-weight:700;min-width:3.6em;font-variant-numeric:tabular-nums}
+.toc a.sub{padding-left:22px;font-size:.88rem;color:var(--muted)}
+.ver{font-size:.72rem;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:2px 9px;white-space:nowrap;background:var(--well)}
+.pg-item{display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-top:1px solid var(--line);cursor:pointer}
+.pg-item input{margin-top:4px;flex:none}
+.pg-item.chk-on .pg-t{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--line)}
+footer{max-width:1100px;margin:0 auto;padding:6px 14px 30px;color:var(--muted);font-size:.78rem}
+.ovr{border:1px solid var(--line);border-left:5px solid var(--c);border-radius:8px;padding:7px 10px;margin:6px 0;background:var(--well);--c:#c2410c}
+.ovr.house{--c:#a3141b}.ovr.scn{--c:#5c3f86}.ovr.err{--c:#8a6100}.ovr.mod{--c:#c2410c}
+@media (prefers-color-scheme: dark){.ovr.house{--c:#ff7b80}.ovr.scn{--c:#bda2e6}.ovr.err{--c:#e2bf55}.ovr.mod{--c:#ff9a5c}}
+.ovr .k{font-size:.68rem;text-transform:uppercase;letter-spacing:.05em;font-weight:700;color:var(--c)}
+.lt{font-size:.66rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:0 6px;border-radius:4px;border:1px solid currentColor;margin-right:6px;color:var(--muted);white-space:nowrap}
+.lt.mod,.lt.scen,.lt.mopt{color:#c2410c}.lt.errata{color:#8a6100}.lt.opt{color:#1f6e8c}.lt.notes,.lt.chart{color:var(--muted)}.lt.house{color:#a3141b}
+.stack-sheet{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:start;border:1px solid var(--line);border-left:6px solid var(--c,var(--line));border-radius:8px;padding:8px 10px;margin:7px 0;background:var(--surface);--c:#6a6556}
+.stack-sheet.off{opacity:.5}.stack-sheet input{width:18px;height:18px;margin:3px 0 0}
+.stack-sheet .k{grid-column:2;font-size:.68rem;text-transform:uppercase;letter-spacing:.05em;font-weight:700;color:var(--c)}
+.stack-sheet .d{grid-column:2;font-size:.82rem;color:var(--muted)}
+.thread{display:grid;gap:12px;margin:10px 0}
+.qq{justify-self:end;max-width:85%;background:var(--accent);color:var(--accent-ink);padding:8px 12px;border-radius:12px 12px 2px 12px}
+.aa{border-left:4px solid var(--accent);padding:2px 0 2px 12px}.aa.err{border-left-color:var(--bad)}
+textarea.ask{width:100%;min-height:90px;resize:vertical}
+.hl{display:grid;gap:8px}
+.hrow{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--well)}
+.charts{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.charts figure{margin:0;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px;cursor:zoom-in}
+.charts img{width:100%;height:auto;display:block;background:#fff;border-radius:4px}
+.charts figcaption{font-size:.78rem;color:var(--muted);margin-top:4px}
+#lb{position:fixed;display:none;z-index:9999;left:5vw;top:8vh;width:760px;height:70vh;min-width:220px;min-height:150px;max-width:100vw;background:var(--card,#fff);border:1px solid var(--line,#999);border-radius:10px;box-shadow:0 12px 40px rgba(0,0,0,.45);resize:both;overflow:hidden;flex-direction:column}
+#lb.on{display:flex}
+#lbH{cursor:move;display:flex;align-items:center;gap:6px;padding:5px 6px 5px 10px;background:var(--accent,#3b4a6b);color:var(--accent-ink,#fff);user-select:none;touch-action:none;font-size:.85rem}
+#lbT{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+#lbH button{font:inherit;font-size:.8rem;line-height:1.3;padding:2px 8px;min-width:0;border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.16);color:inherit;border-radius:6px;cursor:pointer}
+#lbZ{min-width:3.2em;text-align:center;font-variant-numeric:tabular-nums}
+#lbB{flex:1;overflow-x:auto;overflow-y:scroll;overscroll-behavior:contain;background:#fff;cursor:grab;touch-action:pan-x pan-y}
+#lbI{display:block;max-width:none;margin:0 auto;user-select:none;-webkit-user-drag:none}
+.flash{animation:flash 1.6s ease-out}
+@keyframes flash{0%{background:var(--hit)}100%{background:transparent}}
+@media (max-width:560px){.rail button{font-size:.7rem}.rail button span{display:none}.rail.act{grid-template-columns:repeat(5,1fr)}}
+.grid>*,.card{min-width:0}.drm select,.card select{max-width:100%}.drm label b{min-width:0}
+.urow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0;padding:4px 0;border-bottom:1px dashed var(--line,#ccc)}.urow select,.urow input[type=number]{padding:4px}
+
+.optdd{position:relative;display:inline-block}
+.optdd summary{cursor:pointer;font-size:.8rem;font-weight:600;color:var(--accent);border:1px solid var(--line);border-radius:6px;padding:4px 9px;list-style:none;background:var(--surface);white-space:nowrap}
+.optdd summary::-webkit-details-marker{display:none}
+.optdd summary::after{content:" \25BE"}
+.optpanel{position:absolute;z-index:40;top:calc(100% + 4px);left:0;width:min(360px,86vw);max-height:62vh;overflow:auto;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 10px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.optpanel.r{left:auto;right:0}
+.optpanel label{display:flex;gap:6px;padding:3px 0;font-size:.85rem;align-items:flex-start}
+.optpanel h4{margin:8px 0 2px;font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+.optpanel .oh{font-size:.75rem;color:var(--muted)}
+.optpanel small{color:var(--muted)}
+</style>
+
 <style>
 .optbox{position:relative}.optbox summary{cursor:pointer;list-style:none;font:inherit;font-size:.8rem;padding:4px 10px;border:1px solid var(--line);border-radius:7px;background:var(--well);color:var(--ink)}
 .optbox[open] summary{border-color:var(--accent)}
@@ -29,11 +182,22 @@ input[type=text],input[type=number],input[type=search],select,textarea{font:inhe
 .ph.cur{border-color:var(--accent);background:var(--well);font-weight:700}
 .big{font-size:1.3rem;font-weight:700}
 .res{font-size:1.1rem;font-weight:700;padding:8px 12px;border-radius:8px;background:var(--hit);color:var(--hit-ink);display:inline-block}
+.sopbar{display:flex;gap:28px;flex-wrap:wrap}
+#sSw:not(:empty){margin-top:10px}#sSw label{display:inline-flex;gap:6px;align-items:center}
+button.ph{width:100%;font:inherit;font-size:.92rem;color:inherit;text-align:left;cursor:pointer;justify-content:space-between}
+button.ph:hover{border-color:var(--accent)}.ph.cur{font-weight:700}.ph.past{color:var(--muted)}
+.phb{font-weight:700;margin:14px 0 4px}.phb:first-child{margin-top:4px}
+.stepr{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line)}
+.stepr:first-of-type{margin-top:10px}.stepr label{display:flex;gap:9px;align-items:flex-start;cursor:pointer}.stepr input{width:17px;height:17px;margin:3px 0 0;flex:none}
+.stepr input:checked+span{color:var(--muted);text-decoration:line-through}.stepr a.ref{flex:none;white-space:nowrap}
+tbody th{text-align:left;font-weight:600}td.colhit{background:var(--well)}td.hit{background:var(--hit);color:var(--hit-ink);font-weight:700}
 </style>
+<style id="homelink-css">.homelink{flex:none;display:inline-flex;align-items:center;min-height:34px;padding:4px 10px;border:1px solid currentColor;border-radius:8px;font-size:14px;font-weight:600;text-decoration:none;color:inherit;opacity:.85;white-space:nowrap}.homelink:hover{opacity:1}</style>
 </head>
 <body>
 <header>
   <div class="top">
+    <a class="homelink" href="https://bigsquishybrain-hash.github.io/Rules-Desk/" title="Back to the Rules Desk launcher">&#8592; All games</a>
     <h1>SCS Rules Assistant<small id="srcnote"></small></h1>
     <label class="modpick">Game <select id="modSel" aria-label="Game"></select></label>
     <label class="modpick">Scenario <select id="hdrScen" aria-label="Scenario"></select></label>
@@ -54,21 +218,31 @@ input[type=text],input[type=number],input[type=search],select,textarea{font:inhe
 </header>
 <main style="padding:14px;max-width:980px;margin:0 auto">
 <section class="panel" id="p-inplay" hidden><div id="ipBody"></div></section>
-<section class="panel" id="p-pregame" hidden><div class="card"><h2>Pre-game checklist</h2><p class="small muted">Series set-up rules <span class="ref" data-r="S 2.0">2.0</span> and your game's scenario. Ticks are saved on this device.</p><div id="pgList"></div><button class="btn sm" id="pgReset" type="button">Clear ticks</button></div></section>
+<section class="panel" id="p-pregame" hidden><div class="card"><h2>Pre-game checklist</h2><p class="small muted">Series set-up rules <span class="ref" data-id="S:4.0a">stacking 4.0a</span> and your game's scenario. Ticks are saved on this device.</p><div id="pgList"></div><button class="btn sm" id="pgReset" type="button">Clear ticks</button></div></section>
 <section class="panel" id="p-sop" hidden>
-  <div class="card"><div class="row" style="justify-content:space-between"><div><div class="muted small">Game-turn</div><div class="big" id="sTurn"></div></div><div><div class="muted small">Player turn</div><div class="big" id="sSide"></div></div><div><div class="muted small">Phase</div><div class="big" id="sPhase"></div></div></div>
-  <div class="row" style="margin-top:10px"><button class="btn" id="bPrev" type="button">&larr; Back</button><button class="btn primary" id="bNext" type="button">Next &rarr;</button><button class="btn sm" id="bReset" type="button">Reset to Turn 1</button></div>
-  <div class="row small" style="margin-top:8px"><label>First player <input type="text" id="nameA" size="10" value="Axis"></label><label>Second player <input type="text" id="nameB" size="10" value="Allied"></label></div></div>
+  <div class="card">
+    <div class="sopbar"><div><div class="muted small">Turn</div><div class="big" id="sTurn"></div></div><div><div class="muted small">Whose turn</div><div class="big" id="sSide"></div></div></div>
+    <div class="row small" id="sSw"></div>
+    <div id="sWarn"></div>
+    <div class="row" style="margin-top:10px"><button class="btn" id="bPrev" type="button">&larr; Back</button><button class="btn primary" id="bNext" type="button">Next &rarr;</button><button class="btn" id="bLoop" type="button" hidden></button><span class="spacer"></span><label class="small muted">Go to turn <select id="sGo" aria-label="Go to turn"></select></label><button class="btn sm" id="bReset" type="button">Start over</button></div>
+  </div>
   <div class="card" id="phaseCard"></div>
-  <div class="card"><h2>Sequence</h2><div id="phList"></div></div>
-  <div class="card"><h2>This game's own sequence of play</h2><div id="gameSop" class="small"></div></div>
+  <div class="card"><h2>This turn, in order</h2><p class="small muted" id="sNote"></p><div id="phList"></div></div>
 </section>
 <section class="panel" id="p-tables" hidden>
-  <div class="card"><h2>Combat odds</h2><p class="small muted">Odds are attack strength to defence strength, rounded in the defender's favour, then shifted by terrain and other column shifts <span class="ref" data-r="S 7.0">7.0</span>. Read the result on your game's own CRT.</p>
-    <div class="row"><label>Attack strength <input type="number" id="cA" min="0" value="12" style="width:5em"></label><label>Defence strength <input type="number" id="cD" min="1" value="4" style="width:5em"></label>
-    <label>Column shifts <input type="number" id="cS" value="0" style="width:5em"></label><button class="btn primary" id="cGo" type="button">Work out odds</button></div><div id="cOut" style="margin-top:10px"></div></div>
-  <div class="card"><h2>Dice</h2><p class="small muted">SCS combat uses one d6 on the Combat Results Table; supply, air and weather rolls use their own tables in the game rules.</p><div class="row"><button class="btn" id="tD6" type="button">Roll d6</button><button class="btn" id="tD66" type="button">Roll 2d6</button><span class="res" id="tRes">–</span></div></div>
-  <div class="card"><h2>Charts text in this game</h2><p class="small muted">Tables and player-aid text extracted from the PDFs. The PDFs are the authority.</p><div id="tblDocs" class="cardlist"></div></div>
+  <div class="card"><h2>Combat odds</h2><p class="small muted" id="cInfo"></p>
+    <div class="row"><label>Attack strength <input type="number" id="cA" min="0" step="any" value="5" style="width:5.4em"></label><label>Defense strength <input type="number" id="cD" min="0" step="any" value="2" style="width:5.4em"></label>
+    <label>Column shifts <input type="number" id="cS" value="0" style="width:5em"></label></div>
+    <div class="row" id="cEdges" style="margin-top:8px"><label>Your CRT's first column <select id="cLo"></select></label><label>last column <select id="cHi"></select></label></div>
+    <div class="row" id="cRollRow" style="margin-top:8px"><label>Dice total <input type="number" id="cR" min="2" max="12" style="width:5em"></label><button class="btn" id="cRoll" type="button">Roll 2 dice</button></div>
+    <div id="cOut" style="margin-top:10px" aria-live="polite"></div></div>
+  <div class="card" id="bCard" hidden><h2>Barrage</h2><p class="small muted" id="bInfo"></p>
+    <div class="row"><label>Artillery and Air Points <input type="number" id="bA" min="0" step="any" style="width:5.4em"></label><label>Dice total <input type="number" id="bR" min="2" max="12" style="width:5em"></label><button class="btn" id="bRoll" type="button">Roll 2 dice</button></div>
+    <div class="row" style="margin-top:8px"><label class="chk"><input type="checkbox" id="bT"> Target is not Open or Minor Village (left 1)</label><label class="chk"><input type="checkbox" id="bN"> No friendly unit next to the target (left 2)</label></div>
+    <div id="bOut" style="margin-top:10px" aria-live="polite"></div></div>
+  <div id="gTables"></div>
+  <div class="card"><h2>Dice</h2><p class="small muted">Most SCS games resolve combat with two dice, read as 2-12 or as 11-66. Your game's Combat Results Table says which.</p><div class="row"><button class="btn" id="tD6" type="button">Roll 1 die</button><button class="btn" id="tD66" type="button">Roll 2 dice</button><span class="res" id="tRes">–</span></div></div>
+  <div class="card"><h2>Chart text for this game</h2><p class="small muted">Tables and player-aid text pulled from the PDFs. The PDFs are the authority.</p><div id="tblDocs" class="cardlist"></div></div>
 </section>
 <section class="panel" id="p-ask" hidden>
   <div class="card"><p class="small muted" id="askInfo"></p><div class="thread" id="askThread"></div>
@@ -84,7 +258,7 @@ input[type=text],input[type=number],input[type=search],select,textarea{font:inhe
   <div id="browse"></div>
 </section>
 </main>
-<footer style="padding:14px;color:var(--muted);font-size:.78rem;max-width:980px;margin:0 auto">Rules text extracted from your MMP/The Gamers SCS PDFs (Series Rules v18, twenty game rulebooks, scenario cards, player aids and errata). Extraction is automatic and layout can be imperfect: the PDFs are the authority.</footer>
+<footer style="padding:14px;color:var(--muted);font-size:.78rem;max-width:980px;margin:0 auto">Rules text extracted from your MMP/The Gamers SCS PDFs (Series Rules v18, 19 game rulebooks, scenario cards, player aids and errata). Extraction is automatic and layout can be imperfect: the PDFs are the authority.</footer>
 <div class="drawer" id="drawer" hidden><div class="dh"><b id="dT"></b><button class="btn sm" id="dX" type="button">Close</button></div><div class="db" id="dB"></div></div>
 <script id="scs-data" type="application/json">/*DATA*/</script>
 <script>
@@ -173,47 +347,163 @@ function renderPre(){
 }
 $("#pgList").addEventListener("change", function(e){ var i = e.target.getAttribute("data-pg"); if(i == null) return; var k = "pg:" + IP.mod + ":" + IP.scen, st = ld(k, {}); st[i] = e.target.checked; sv(k, st); });
 $("#pgReset").onclick = function(){ sv("pg:" + IP.mod + ":" + IP.scen, {}); renderPre(); };
-/* turn phases: the SCS series sequence */
-var PH = [
- { n: "Reinforcement Phase", t: "Bring in scheduled reinforcements and replacements; place them in entry hexes (series 5.0, 1.0).", r: "S 5.0" },
- { n: "Movement Phase", t: "Move the moving player's units, pay movement points, respect Zones of Control (2.0, 3.0, 4.0).", r: "S 3.0" },
- { n: "Combat Phase", t: "Declare and resolve attacks one at a time: odds, shifts, die roll, step losses, retreats, advance after combat (6.0 to 10.0).", r: "S 7.0" },
- { n: "Exploitation Phase", t: "Exploit-capable units and non-engaged units move and may overrun (11.0).", r: "S 11.0" },
- { n: "Supply and clean-up", t: "Check supply and hex control; remove markers per the game (12.0, 13.0).", r: "S 12.0" } ];
-var TS = ld("turn", { turn: 1, side: 0, ph: 0 });
+/* turn phases: each game's own sequence, from tools/sop.py */
+var TS = null;
+function scenNow(){ return IP.scen ? modScens(IP.mod).filter(function(s){ return s.sec === IP.scen; })[0] || {} : {}; }
+function sopKey(){ return "sop:" + IP.mod + ":" + IP.scen; }
+function seq(){ return D.sop[IP.mod] || D.sop.SERIES; }
+function swLive(w, turn, sw){ return !(w.t0 && turn < w.t0) && !(w.on && !match(w.on, turn, sw)); }
+function swVal(w, turn, sw){ return !swLive(w, turn, sw) && w.t0 ? w.opts[0] : sw[w.id] || w.opts[0]; }
+function match(on, turn, sw){ return Object.keys(on).every(function(k){ var w = seq().switches.filter(function(x){ return x.id === k; })[0]; return swVal(w, turn, sw) === on[k]; }); }
+function active(x, turn, sw){
+  if(x.t0 && turn < x.t0 || x.t1 && turn > x.t1) return false;
+  if(x.turns && x.turns.indexOf(turn) < 0 || x.skip && x.skip.indexOf(turn) > -1) return false;
+  if(x.on && !match(x.on, turn, sw)) return false;
+  return !x.alt || x.alt.some(function(o){ return match(o, turn, sw); });
+}
+function sideName(x, turn, sw){
+  if(x !== "@init" && x !== "@other") return x;
+  var w = seq().switches.filter(function(s){ return s.id === "init"; })[0], v = swVal(w, turn, sw);
+  return x === "@init" ? v : w.opts.filter(function(o){ return o !== v; })[0];
+}
+/* every phase that happens in this turn, in order */
+function phasesOf(turn, sw){
+  var sc = scenNow(), out = [], B = seq().blocks, from = 0;
+  if(sc.fp && turn === (sc.first || 1)) B.some(function(b, i){ if(b.side === sc.fp){ from = i; return true; } return false; });
+  B.forEach(function(b, i){
+    if(!active(b, turn, sw) || (b.side && i < from)) return;
+    var side = sideName(b.side, turn, sw);
+    b.ph.forEach(function(p, j){ if(active(p, turn, sw)) out.push({ key: i + "." + j, b: b, bi: i, p: p, name: b.name.replace("@init", side).replace("@other", side), side: side, who: p.by || side }); });
+  });
+  return out;
+}
+function loadTS(){
+  var sc = scenNow(), d = { turn: sc.first || 1, key: "", sw: {}, done: {} };
+  if(sc.init) d.sw.init = sc.init;
+  TS = ld(sopKey(), null) || d; TS.sw = TS.sw || {}; TS.done = TS.done || {};
+}
+function at(L){
+  for(var i = 0; i < L.length; i++) if(L[i].key === TS.key) return i;
+  /* the phase vanished (a switch or turn changed): take the next one that still exists */
+  var k = TS.key.split("."); if(k.length < 2) return 0;
+  for(i = 0; i < L.length; i++){ var q = L[i].key.split("."); if(+q[0] > +k[0] || (+q[0] === +k[0] && +q[1] > +k[1])) return i; }
+  return L.length - 1;
+}
+function turnName(n){ var t = seq().tlabels; return t && t[n - 1] ? t[n - 1] : String(n); }
+function lastTurn(){ var t = seq().tlabels; return scenNow().last || (t ? t.length : 0); }
+function cite(id){ var c = ID[id]; return c ? '<a class="ref" data-id="' + esc(id) + '" title="' + esc(c.title) + '">' + (c.layer === "core" ? "SCS " : "") + esc(c.ref.replace(/^[A-Z0-9]+ (?=\d)/, "")) + "</a>" : ""; }
+function sideCls(w){ return /^(Axis|German|Syrian|Egyptian|WP)$/.test(w || "") ? "att" : /^(Both)?$/.test(w || "") ? "" : "def"; }
 function renderSop(){
-  var nA = $("#nameA").value || "First player", nB = $("#nameB").value || "Second player";
-  $("#sTurn").textContent = TS.turn; $("#sSide").textContent = TS.side ? nB : nA; $("#sPhase").textContent = PH[TS.ph].n;
-  var p = PH[TS.ph], rc = ID["S:" + p.r.replace("S ", "")];
-  $("#phaseCard").innerHTML = "<h2>" + esc(p.n) + '</h2><p>' + esc(p.t) + "</p>" + (rc ? '<p><a class="sref" data-id="' + esc(rc.id) + '">Open series rule ' + esc(rc.ref) + "</a></p>" : "");
-  $("#phList").innerHTML = PH.map(function(x, i){ return '<div class="ph' + (i === TS.ph ? " cur" : "") + '">' + (i + 1) + ". " + esc(x.n) + "</div>"; }).join("");
-  var g = C.filter(function(c){ return c.layer === "mod" && c.mod[0] === IP.mod && /sequence|turn sequence|sequence of play/i.test(c.title); });
-  $("#gameSop").innerHTML = g.length ? '<div class="cardlist">' + g.map(link).join("") + "</div>" : '<span class="muted">No separate sequence of play was found for this game; use the series sequence above and check the game rules for changes.</span>';
+  loadTS();
+  var L = phasesOf(TS.turn, TS.sw), i = at(L), x = L[i], sq = seq(), last = lastTurn(), sc = scenNow(), end = i === L.length - 1 && last && TS.turn >= last;
+  TS.key = x.key;
+  $("#sTurn").innerHTML = esc(turnName(TS.turn)) + (last ? ' <span class="muted small">of ' + esc(turnName(last)) + "</span>" : "");
+  $("#sSide").textContent = x.side || "Both players";
+  $("#sSw").innerHTML = (sq.switches || []).filter(function(w){ return swLive(w, TS.turn, TS.sw); }).map(function(w){
+    return '<label>' + esc(w.label) + ' <select data-sw="' + w.id + '">' + w.opts.map(function(o){ return "<option" + (o === swVal(w, TS.turn, TS.sw) ? " selected" : "") + ">" + esc(o) + "</option>"; }).join("") + "</select></label>"; }).join("");
+  $("#sWarn").innerHTML = (end ? '<div class="banner warn">That was the last turn. Count the Victory Points.</div>' : last && TS.turn === last ? '<div class="banner">Last turn of the scenario.</div>' : "") +
+    (sc.fp && TS.turn === (sc.first || 1) ? '<div class="banner">' + esc(sc.title) + " starts with the " + esc(sc.fp) + " player turn.</div>" : "");
+  $("#bPrev").disabled = i === 0 && TS.turn <= (sc.first || 1); $("#bNext").disabled = !!end;
+  var lb = $("#bLoop"); lb.hidden = !x.b.loop; if(x.b.loop) lb.textContent = "\u21bb " + x.b.loop;
+  var n = Math.max(last || 0, TS.turn + 6, 20), o = ""; if(last) n = Math.max(last, TS.turn);
+  for(var t = sc.first || 1; t <= n; t++) o += '<option value="' + t + '"' + (t === TS.turn ? " selected" : "") + ">" + esc(turnName(t)) + "</option>";
+  $("#sGo").innerHTML = o;
+  var tk = TS.done[x.key] || {};
+  $("#phaseCard").innerHTML = '<div class="row"><h2 style="margin:0">' + esc(x.p.n) + "</h2>" + (x.who ? '<span class="pill ' + sideCls(x.who) + '">' + esc(x.who) + "</span>" : "") + (x.p.opt ? '<span class="pill">' + esc(x.p.opt) + "</span>" : "") + '</div><p class="small muted" style="margin:4px 0 0">' + esc(x.name) + "</p>" +
+    x.p.do.map(function(st, k){ return '<div class="stepr"><label><input type="checkbox" data-st="' + k + '"' + (tk[k] ? " checked" : "") + "><span>" + esc(st[0]) + "</span></label>" + cite(st[1]) + "</div>"; }).join("") +
+    (/combat|barrage/i.test(x.p.n) ? '<p class="small" style="margin:10px 0 0"><a class="sref" data-go-tab="tables">Work out the odds</a></p>' : "");
+  var bi = -1; $("#phList").innerHTML = L.map(function(y, k){ var h = y.bi !== bi ? '<div class="phb">' + esc(y.name) + "</div>" : ""; bi = y.bi;
+    return h + '<button type="button" class="ph' + (k === i ? " cur" : k < i ? " past" : "") + '" data-ph="' + y.key + '"' + (k === i ? ' aria-current="step"' : "") + "><span>" + esc(y.p.n) + "</span>" + (y.who && y.who !== y.side ? '<span class="pill ' + sideCls(y.who) + '">' + esc(y.who) + "</span>" : "") + "</button>"; }).join("");
+  $("#sNote").innerHTML = (sq.note ? esc(sq.note) + " " : "") + '<a class="sref" data-id="' + esc(sq.ref) + '">Whole sequence</a> · <a class="sref" data-id="S:1.0">Series version</a>';
 }
-function stepSop(d){ if(d > 0){ if(TS.ph < PH.length - 1) TS.ph++; else { TS.ph = 0; if(TS.side === 0) TS.side = 1; else { TS.side = 0; TS.turn++; } } } else { if(TS.ph > 0) TS.ph--; else { TS.ph = PH.length - 1; if(TS.side === 1) TS.side = 0; else if(TS.turn > 1){ TS.side = 1; TS.turn--; } } } sv("turn", TS); renderSop(); }
+function putTS(){ sv(sopKey(), TS); renderSop(); }
+function stepSop(d){
+  var L = phasesOf(TS.turn, TS.sw), i = at(L) + d;
+  if(d > 0) delete TS.done[TS.key];
+  if(i >= L.length){ var l = lastTurn(); if(l && TS.turn >= l) return; TS.turn++; TS.done = {}; i = 0; L = phasesOf(TS.turn, TS.sw); resetSw(); L = phasesOf(TS.turn, TS.sw); }
+  else if(i < 0){ if(TS.turn <= (scenNow().first || 1)) return; TS.turn--; TS.done = {}; L = phasesOf(TS.turn, TS.sw); i = L.length - 1; }
+  TS.key = L[i].key; putTS();
+}
+/* a Prepared Offensive lasts one turn; everything else stays as set */
+function resetSw(){ delete TS.sw.po; }
 $("#bNext").onclick = function(){ stepSop(1); }; $("#bPrev").onclick = function(){ stepSop(-1); };
-$("#bReset").onclick = function(){ TS = { turn: 1, side: 0, ph: 0 }; sv("turn", TS); renderSop(); };
-$("#nameA").oninput = $("#nameB").oninput = renderSop;
-/* tables */
-function oddsText(a, d, s){
-  var r = a / d, left = r >= 1, n = left ? Math.floor(r) : Math.ceil(d / a);
-  if(!isFinite(r) || a <= 0) return { col: "no attack", txt: "No attack strength." };
-  var idx = left ? n : -n; // positive: n:1, negative: 1:n
-  var steps = idx + s; // simple ladder: ... 1:3, 1:2, 1:1, 2:1, 3:1 ...
-  var lad = []; for(var i = 6; i >= 2; i--) lad.push("1:" + i); lad.push("1:1"); for(i = 2; i <= 10; i++) lad.push(i + ":1");
-  var base = left ? lad.indexOf(n + ":1") : lad.indexOf("1:" + n); if(base < 0) base = left ? lad.length - 1 : 0; if(n === 1) base = lad.indexOf("1:1");
-  var pos = Math.max(0, Math.min(lad.length - 1, base + s));
-  return { col: lad[pos], txt: "Raw ratio " + a + ":" + d + " = " + (left ? n + ":1" : "1:" + n) + " (rounded in the defender's favour); " + (s ? s + " column shift" + (Math.abs(s) === 1 ? "" : "s") + " " + (s > 0 ? "right" : "left") + " gives " : "column ") };
+$("#bLoop").onclick = function(){ var L = phasesOf(TS.turn, TS.sw), x = L[at(L)]; TS.key = L.filter(function(y){ return y.bi === x.bi; })[0].key; TS.done = {}; putTS(); };
+$("#bReset").onclick = function(){ sv(sopKey(), null); renderSop(); };
+$("#sGo").onchange = function(){ TS.turn = +this.value; TS.key = ""; TS.done = {}; putTS(); };
+$("#sSw").addEventListener("change", function(e){ var k = e.target.getAttribute("data-sw"); if(k){ TS.sw[k] = e.target.value; putTS(); } });
+$("#phList").addEventListener("click", function(e){ var t = e.target.closest("[data-ph]"); if(t){ TS.key = t.getAttribute("data-ph"); putTS(); window.scrollTo(0, 0); } });
+$("#phaseCard").addEventListener("change", function(e){ var k = e.target.getAttribute("data-st"); if(k != null){ (TS.done[TS.key] = TS.done[TS.key] || {})[k] = e.target.checked; sv(sopKey(), TS); } });
+/* tables. An odds column is a whole number: 3 is 3:1, 1 is 1:1, -2 is 1:2 */
+function near(x){ return Math.floor(x + 0.5 + 1e-9); }
+function oddsIdx(a, d){ if(a >= d) return near(a / d); var n = near(d / a); return n === 1 ? 1 : -n; }
+function oddsName(i){ return i > 0 ? i + ":1" : "1:" + -i; }
+function rung(i){ return i > 0 ? i : i + 2; } /* 1:1 follows 1:2 with no gap */
+function unrung(r){ return r > 0 ? r : r - 2; }
+function tbl(kind){ return (D.tables[IP.mod] || []).filter(function(t){ return t.kind === kind; })[0]; }
+var OFF = "Off the left edge of the table. Do not roll: the attacker loses one step and the defender is untouched.";
+function explain(c){
+  if(c === "NR") return "No result.";
+  return ["D", "A"].map(function(w){ var m = c.match(new RegExp(w + "(\\d+)(?:r(\\d+))?")); return m ? (w === "D" ? "Defender" : "Attacker") + " loses " + m[1] + " step" + (m[1] === "1" ? "" : "s") + (m[2] ? " and retreats " + m[2] + " hex" + (m[2] === "1" ? "" : "es") : "") + "." : ""; }).filter(Boolean).join(" ") + (/r/.test(c) ? " Retreat hexes can be traded for steps." : "");
 }
-$("#cGo").onclick = function(){ var a = +$("#cA").value, d = +$("#cD").value, s = +$("#cS").value || 0; var o = oddsText(a, d, s); $("#cOut").innerHTML = '<p class="small">' + esc(o.txt) + '<span class="res">' + esc(o.col) + "</span></p><p class=\"small muted\">Use that column on your game's CRT. Some games cap or floor the column; check the game's combat rules.</p>"; };
+function num(id){ var v = $(id).value; return v === "" ? NaN : +v; }
+function diceOk(r){ return r >= 2 && r <= 12 && r === Math.floor(r); }
+function calcOdds(){
+  var a = num("#cA"), d = num("#cD"), s = near(num("#cS") || 0), out = $("#cOut"), T = tbl("crt"); markTable("crt");
+  if(isNaN(a) || isNaN(d)){ out.innerHTML = ""; return; }
+  if(!(d > 0)){ out.innerHTML = '<p class="small">Enter a Defense Strength above zero.</p>'; return; }
+  if(!(a > 0)){ out.innerHTML = '<p class="small">' + OFF + "</p>"; return; }
+  var i = oddsIdx(a, d), big = Math.max(a, d) / Math.min(a, d), t = a + " to " + d + " is " + (a >= d ? big.toFixed(2) + " to 1" : "1 to " + big.toFixed(2)) + ", which rounds to " + oddsName(i) + ".", col, off = false, ci;
+  var sh = s ? " " + Math.abs(s) + " column" + (Math.abs(s) === 1 ? "" : "s") + " " + (s > 0 ? "right" : "left") + "." : "";
+  if(T){
+    ci = -1; T.lo.forEach(function(l, k){ if(i >= l) ci = k; });
+    if(ci < 0) off = true; else { ci = Math.min(T.cols.length - 1, ci + s); off = ci < 0; }
+    col = off ? "" : T.cols[ci];
+  } else {
+    var lo = $("#cLo").value, hi = $("#cHi").value, r = rung(i);
+    if(lo && r < rung(+lo)) off = true;
+    if(hi && r > rung(+hi)) r = rung(+hi);
+    if(!off){ r += s; if(hi) r = Math.min(r, rung(+hi)); if(lo && r < rung(+lo)) off = true; }
+    col = off ? "" : oddsName(unrung(r));
+  }
+  var h = '<p class="small">' + esc(t + sh) + "</p>" + (off ? '<p><b>' + OFF + "</b> " + cite("S:7.4") + "</p>" : '<p>Use the <span class="res">' + esc(col) + "</span> column.</p>");
+  if(T && !off){ var R = num("#cR"); if(diceOk(R)){ var c = T.cells[R - 2][ci]; markTable("crt", R - 2, ci); h += '<p><span class="res">' + R + ": " + esc(c) + "</span> " + esc(explain(c)) + "</p>"; } else markTable("crt", -1, ci); }
+  if(!T && !off) h += '<p class="small muted">If your CRT groups odds (2:1-3:1 as one column), count the shifts in printed columns.</p>';
+  out.innerHTML = h;
+}
+function calcBar(){
+  var T = tbl("barrage"), out = $("#bOut"); if(!T) return; markTable("barrage");
+  var a = num("#bA"), R = num("#bR"), ci = -1; if(isNaN(a)){ out.innerHTML = ""; return; }
+  T.lo.forEach(function(l, k){ if(near(a) >= l) ci = k; });
+  var s = ($("#bT").checked ? 1 : 0) + ($("#bN").checked ? 2 : 0); if(ci >= 0) ci -= s;
+  if(ci < 0){ out.innerHTML = "<p>Off the left edge of the table, so no effect.</p>"; return; }
+  var h = '<p>Use the <span class="res">' + esc(T.cols[ci]) + "</span> column" + (s ? " after shifting left " + s : "") + ".</p>";
+  if(diceOk(R)){ var c = T.cells[R - 2][ci]; h += '<p><span class="res">' + R + ": " + (c === "-" ? "no effect" : esc(c)) + "</span> " + (c === "-" ? "" : c === "DG" ? "The hex is Disorganized." : "The hex is Disorganized and loses " + c + " step" + (c === "1" ? "" : "s") + ".") + "</p>"; markTable("barrage", R - 2, ci); }
+  else markTable("barrage", -1, ci);
+  out.innerHTML = h;
+}
+function markTable(kind, r, c){ $$('#gTables [data-tb="' + kind + '"] td').forEach(function(td){ var col = +td.getAttribute("data-c"), row = +td.getAttribute("data-w"); td.className = c == null || col !== c ? "" : row === r ? "hit" : "colhit"; }); }
+function edgeOpts(sel, from, to){ sel.innerHTML = '<option value="">not set</option>'; for(var r = rung(from); r <= rung(to); r++) sel.innerHTML += '<option value="' + unrung(r) + '">' + oddsName(unrung(r)) + "</option>"; }
+edgeOpts($("#cLo"), -6, 2); edgeOpts($("#cHi"), 3, 15);
+["cA", "cD", "cS", "cR", "cLo", "cHi"].forEach(function(i){ $("#" + i).addEventListener("input", calcOdds); $("#" + i).addEventListener("change", calcOdds); });
+["bA", "bR", "bT", "bN"].forEach(function(i){ $("#" + i).addEventListener("input", calcBar); $("#" + i).addEventListener("change", calcBar); });
+$("#cRoll").onclick = function(){ $("#cR").value = roll(2); calcOdds(); }; $("#bRoll").onclick = function(){ $("#bR").value = roll(2); calcBar(); };
 function renderTables(){
+  var T = D.tables[IP.mod] || [], crt = tbl("crt"), bar = tbl("barrage");
+  $("#cInfo").innerHTML = "Total the strengths after terrain and supply. SCS uses normal rounding, so 5 to 2 is 3:1 and 3 to 4 is 1:1 " + cite("S:7.4") + "." + (crt ? " This one reads " + esc(MOD[IP.mod].name) + "'s own Combat Table." : " Read the result on your game's own Combat Results Table.");
+  $("#cEdges").hidden = !!crt; $("#cRollRow").hidden = !crt; $("#bCard").hidden = !bar;
+  $("#cEdges").style.display = crt ? "none" : ""; $("#cRollRow").style.display = crt ? "" : "none";
+  if(bar) $("#bInfo").textContent = bar.note;
+  $("#gTables").innerHTML = T.map(function(t){
+    return '<div class="card"><h2>' + esc(t.name) + '</h2><div class="tw"><table data-tb="' + t.kind + '"><thead><tr><th>' + esc(t.rowLabel) + "</th>" + t.cols.map(function(c){ return "<th>" + esc(c) + "</th>"; }).join("") + "</tr></thead><tbody>" +
+      t.rows.map(function(r, i){ return "<tr><th scope=\"row\">" + esc(r) + "</th>" + t.cells[i].map(function(c, j){ return '<td data-w="' + i + '" data-c="' + j + '">' + esc(c) + "</td>"; }).join("") + "</tr>"; }).join("") + '</tbody></table></div><p class="small muted">' + esc(t.note) + "</p><p class=\"small muted\">" + esc(t.src) + "</p></div>"; }).join("");
   var d = C.filter(function(c){ return c.mod && c.mod[0] === IP.mod && (c.layer === "chart" || c.layer === "notes"); });
   $("#tblDocs").innerHTML = d.length ? d.map(link).join("") : '<span class="small muted">No chart text was loaded for this game.</span>';
+  calcOdds(); calcBar();
 }
 /* dice */
 var $d1 = $("#d1"), $d2 = $("#d2");
 function d6(){ return 1 + Math.floor(Math.random() * 6); }
-function roll(n){ var a = d6(), b = n === 2 ? d6() : null; $d1.textContent = a; $d2.textContent = b == null ? "–" : b; $("#dsum").textContent = b == null ? "" : "= " + (a + b); $("#tRes").textContent = b == null ? a : a + " + " + b + " = " + (a + b); }
+function roll(n){ var a = d6(), b = n === 2 ? d6() : null; $d1.textContent = a; $d2.textContent = b == null ? "–" : b; $("#dsum").textContent = b == null ? "" : "= " + (a + b); $("#tRes").textContent = b == null ? a : a + " + " + b + " = " + (a + b); return a + (b || 0); }
 $("#roll1").onclick = $("#tD6").onclick = function(){ roll(1); }; $("#roll2").onclick = $("#tD66").onclick = function(){ roll(2); };
 /* search / library */
 function tokens(q){ return String(q).toLowerCase().split(/[^a-z0-9.]+/).filter(function(t){ return t.length > 1; }); }
@@ -264,6 +554,59 @@ $("#tabs").addEventListener("click", function(e){ var t = e.target.getAttribute(
 function renderAll(){ fillHeader(); renderInPlay(); renderPre(); renderSop(); renderTables(); renderAsk(); renderRules(); }
 renderAll(); tab(TABS.indexOf(cur) > -1 ? cur : "inplay");
 if("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) navigator.serviceWorker.register("sw.js").catch(function(){});
+if("serviceWorker" in navigator){ var __hadSW = !!navigator.serviceWorker.controller, __rl = false; navigator.serviceWorker.addEventListener("controllerchange", function(){ if(__hadSW && !__rl){ __rl = true; location.reload(); } }); }
+})();
+</script>
+<!-- clear.js: Clear all button -->
+<script>
+window.CLEAR_CFG = {"p-tables": {"outs": ["#cOut", "#bOut"], "dash": ["#tRes"]}};
+/* Clear all button for calculator tabs. Shared by every Rules Desk: keep this block the same everywhere, only CLEAR_CFG differs per desk.
+   CLEAR_CFG = {"<panel id>": {
+     redraw: selector of a control that redraws the form when clicked (wipes old results before clearing),
+     rows:   selectors of row-remove buttons; each list is cut back to one row,
+     outs:   selectors of roll results to empty,
+     dash:   selectors of roll results that show a dash when empty,
+     sel:    {"<select id or selector>": neutral value} for selects whose first option isn't the neutral one,
+     fresh:  true if the selects' built-in default is the neutral value (forms that don't remember their selects)}} */
+(function(){
+  "use strict";
+  var FIELDS = "input:not([type=button]):not([type=submit]), select, textarea";
+  function all(el, s){ return Array.prototype.slice.call(el.querySelectorAll(s)); }
+  function fire(n){ ["input", "change"].forEach(function(t){ if(n.isConnected) n.dispatchEvent(new Event(t, {bubbles: true})); }); }
+  function neutral(s, cfg){
+    for(var k in cfg.sel || {}) if(s.id === k || (/\W/.test(k) && s.matches(k))) return cfg.sel[k];
+    var o = cfg.fresh && all(s, "option").filter(function(x){ return x.defaultSelected; })[0] || s.options[0];
+    return o ? o.value : "";
+  }
+  /* blank one field; true if it held anything */
+  function blank(n, cfg){
+    if(n.type === "checkbox" || n.type === "radio"){ if(!n.checked) return false; n.checked = false; }
+    else if(n.tagName === "SELECT"){ var v = neutral(n, cfg); if(n.value === v) return false; n.value = v; }
+    else { if(n.value === "") return false; n.value = ""; }
+    fire(n); return true;
+  }
+  function clear(p, cfg){
+    var b = cfg.redraw && p.querySelector(cfg.redraw); if(b) b.click();
+    (cfg.rows || []).forEach(function(s){ for(var i = 0; i < 50; i++){ var r = all(p, s); if(r.length < 2) break; r[r.length - 1].click(); } });
+    (cfg.outs || []).forEach(function(s){ all(p, s).forEach(function(o){ o.innerHTML = ""; }); });
+    (cfg.dash || []).forEach(function(s){ all(p, s).forEach(function(o){ o.textContent = "\u2013"; }); });
+    /* a field can redraw the form when it changes, so go round again until nothing is left to blank */
+    for(var pass = 0, hit = true; hit && pass < 6; pass++){ hit = false; all(p, FIELDS).forEach(function(n){ if(n.isConnected && blank(n, cfg)) hit = true; }); }
+    var f = p.querySelector(FIELDS); if(f) fire(f);
+  }
+  Object.keys(window.CLEAR_CFG || {}).forEach(function(id){
+    var p = document.getElementById(id), cfg = window.CLEAR_CFG[id]; if(!p) return;
+    var bar = document.createElement("div"), btn = document.createElement("button");
+    bar.className = "clearbar"; bar.style.cssText = "display:flex;justify-content:flex-end;margin:0 0 8px";
+    btn.type = "button"; btn.className = "btn"; btn.textContent = "Clear all"; btn.title = "Blank every box, untick every checkbox and remove the last result on this tab";
+    btn.addEventListener("click", function(){ clear(p, cfg); }); bar.appendChild(btn);
+    /* forms redraw themselves, so put the button back whenever that wipes it, and hide it when there is nothing to fill in */
+    function place(){
+      if(p.firstElementChild !== bar) p.insertBefore(bar, p.firstChild);
+      var d = p.querySelector(FIELDS) ? "flex" : "none"; if(bar.style.display !== d) bar.style.display = d;
+    }
+    new MutationObserver(place).observe(p, {childList: true, subtree: true}); place();
+  });
 })();
 </script>
 </body>
