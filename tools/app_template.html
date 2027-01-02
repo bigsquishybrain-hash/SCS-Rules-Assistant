@@ -200,6 +200,9 @@ input[type=text],input[type=number],input[type=search],select,textarea{font:inhe
 tbody th{text-align:left;font-weight:600}td.colhit{background:var(--well)}td.hit{background:var(--hit);color:var(--hit-ink);font-weight:700}
 </style>
 <style id="homelink-css">.homelink{flex:none;display:inline-flex;align-items:center;min-height:34px;padding:4px 10px;border:1px solid currentColor;border-radius:8px;font-size:14px;font-weight:600;text-decoration:none;color:inherit;opacity:.85;white-space:nowrap}.homelink:hover{opacity:1}</style>
+<style id="solo-css">html.solo a.homelink[href*="/Rules-Desk/"]{display:none}</style>
+<script id="solo-js">/* share mode: ?solo hides the launcher link; other header links carry ?solo along */
+(function(){ if(!/[?&]solo(?=[&=]|$)/.test(location.search)) return; document.documentElement.classList.add("solo"); var m = document.querySelector('link[rel="manifest"]'); if(m) m.setAttribute("href", "solo.webmanifest"); document.addEventListener("DOMContentLoaded", function(){ Array.prototype.forEach.call(document.querySelectorAll("a.homelink"), function(a){ var h = a.getAttribute("href"); if(h.indexOf("/Rules-Desk/") < 0 && h.indexOf("?") < 0) a.setAttribute("href", h + "?solo"); }); }); })();</script>
 </head>
 <body>
 <header>
